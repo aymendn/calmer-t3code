@@ -1,0 +1,520 @@
+diff --git a/apps/web/index.html b/apps/web/index.html
+index fbf05f4c..419b6652 100644
+--- a/apps/web/index.html
++++ b/apps/web/index.html
+@@ -52,6 +52,20 @@
+         // Keep this small boot-time copy in sync with the built-in palettes so
+         // the selected theme is visible before the app has mounted.
+         const BUILT_IN_THEME_PALETTES = {
++          calmer: {
++            light: {
++              background: "#fcfcfc",
++              foreground: "#1c1c1c",
++              accent: "#0170ee",
++              chrome: "#f3f3f3",
++            },
++            dark: {
++              background: "#1f1f1f",
++              foreground: "#ececec",
++              accent: "#0170ee",
++              chrome: "#131313",
++            },
++          },
+           "t3-chat": {
+             light: {
+               background: "oklch(0.982446 0.010114 325.653)",
+@@ -133,6 +147,7 @@
+           "system",
+           "light",
+           "dark",
++          "calmer",
+           "t3-chat",
+           "grove",
+           "ocean",
+@@ -246,9 +261,9 @@
+             storedTheme === "dark" ||
+             storedTheme === "system" ||
+             themeModes !== null;
+-          const theme = isKnownTheme && storedTheme ? storedTheme : "system";
+-          const isThemed = isKnownTheme && themeModes !== null;
+-          const baseAppearance = customTheme ? customTheme.appearance : "light";
++          const theme = isKnownTheme && storedTheme ? storedTheme : "calmer";
++          const isThemed = isKnownTheme ? themeModes !== null : true;
++          const baseAppearance = customTheme ? customTheme.appearance : "dark";
+           const systemMode = prefersDark ? "dark" : "light";
+           const storedAppearanceMode = window.localStorage.getItem(
+             THEME_APPEARANCE_MODE_STORAGE_KEY,
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index b36873a6..9cb1aadf 100644
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -436,6 +436,7 @@ import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullReq
+ import { useProactivePanels } from "../hooks/useProactivePanels";
+ import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
+ import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
++import { Status } from "../calmer/Status";
+ import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
+ import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
+ import { ComposerSurface } from "./chat/ComposerSurface";
+@@ -3946,6 +3947,9 @@ export default function ChatView(props: ChatViewProps) {
+   ]);
+ 
+   const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
++  const dockNotices = isDraftHeroState ? [] : composerBannerItems.filter(
++    item => item === usageLimitsBanner || item.id.startsWith("branch-mismatch:")
++  );
+   const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
+   const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
+   // The queue control is mounted for every server thread but joins the footer only while it shows
+@@ -4496,6 +4500,16 @@ export default function ChatView(props: ChatViewProps) {
+                         "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
+                     )}
+                   >
++                    {!isDraftHeroState && (
++                      <Status key={routeThreadKey} notices={dockNotices}
++                        started={isWorking ? activeWorkStartedAt : null}
++                        label={pendingApprovals.length ? "Approval needed" :
++                          pendingUserInputs.length ? "Waiting for input" :
++                          childInputNow?.waitingLabel ?? (isPreparingWorktree ? "Preparing worktree" :
++                          phase === "connecting" ? "Connecting" : isWorking ? "Working" :
++                          pendingBackgroundTasks.length ? "Running in background" : null)}
++                      />
++                    )}
+                     <ChildThreadApprovals
+                       threadRef={activeThreadRef}
+                       onOpenThread={onOpenRelatedThreadStable}
+@@ -4604,7 +4618,7 @@ export default function ChatView(props: ChatViewProps) {
+                                 bannerItems={
+                                   isDraftHeroState || composerBannerItems.length === 0
+                                     ? EMPTY_COMPOSER_BANNER_ITEMS
+-                                    : composerBannerItems
++                                    : composerBannerItems.filter(item => !dockNotices.includes(item))
+                                 }
+                                 resumeCompactionTokens={resumeCompactionTokens}
+                                 keepFullHistory={keepFullHistory}
+diff --git a/apps/web/src/components/Sidebar.motion.ts b/apps/web/src/components/Sidebar.motion.ts
+index f9217bca..829d30c6 100644
+--- a/apps/web/src/components/Sidebar.motion.ts
++++ b/apps/web/src/components/Sidebar.motion.ts
+@@ -1,5 +1,12 @@
+-const motionTiming = { duration: 150, easing: "ease-out" };
+-const rowTravel = (height: number) => Math.min(height, 40);
++// Sample the critical spring through 1.5 periods so the last frame lands within 0.1%.
++const easing = "linear(" + Array.from({ length: 61 }, (_, i) => {
++  const t = (3 * Math.PI * i) / 60;
++  return i === 60 ? 1 : (1 - (1 + t) * Math.exp(-t)).toFixed(5);
++}).join(",") + ")";
++const motionTiming = { duration: 390, easing };
++const enterTiming = { duration: 330, easing };
++const exitTiming = { duration: 300, easing };
++const rowTravel = (height: number) => Math.min(height, 6);
+ // Fades clone removed rows and animate clones and entries; intervening layout reads force reflows.
+ const MAX_FADED_ROWS_PER_UPDATE = 40;
+ 
+@@ -110,9 +117,9 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+     const animation = clone.animate(
+       [
+         { opacity: entryProgress, transform: "translateY(0px)" },
+-        { opacity: 0, transform: `translateY(${travel}px)` },
++        { opacity: 0, transform: `translateY(${travel}px) scale(.96)` },
+       ],
+-      motionTiming,
++      exitTiming,
+     );
+     exiting.set(clone, animation);
+     animation.addEventListener(
+@@ -272,10 +279,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+               const travel = delta === undefined ? -rowTravel(position.height) : delta;
+               const animation = node.animate(
+                 [
+-                  { opacity: 0, transform: `translateY(${travel}px)` },
++                  { opacity: 0, transform: `translateY(${travel}px) scale(.96)` },
+                   { opacity: 1, transform: "translateY(0px)" },
+                 ],
+-                motionTiming,
++                enterTiming,
+               );
+               entering.set(node, { animation, travel });
+               animation.addEventListener(
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index b4ca6304..3c37cf8d 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -276,6 +276,7 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
+ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+ import { onNavigationBlocked } from "../lib/navigationBlockers";
+ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
++import { Profiles } from "../calmer/Profiles";
+ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+ import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+ import {
+@@ -1359,7 +1360,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+   const stayOnRouteThread = (threadKey: string) =>
+     setDepartingThreadKey((current) => (current === threadKey ? null : current));
+   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
+-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
++  const rowLayout = resolveSidebarRowLayout(Object.keys(storedRowLayout).length ? storedRowLayout : {
++    top: ["projectIcon", "title", "spacer", "subagents", "pullRequest", "issues", "terminals", "time"],
++    middle: [],
++    bottom: [],
++    hidden: ["branch:wide", "environment:wide", "projectName", "agents"],
++  });
+   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
+   const searchEnvironmentLabels =
+     environmentLabelById.size > 1
+@@ -3814,6 +3820,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+               if (showRecentSearches) clearSearchHighlight();
+             }}
+           >
++            <Profiles projects={scopeGroups} selection={projectScopeKeys}
++              apply={setProjectScopeKeys} threads={threads} />
+             <SidebarThreadHeader
+               hasProjects={projects.length > 0 || excludedIds.length > 0}
+               projectScope={
+diff --git a/apps/web/src/components/settings/ThemeSettings.tsx b/apps/web/src/components/settings/ThemeSettings.tsx
+index 192817c0..44f7f29b 100644
+--- a/apps/web/src/components/settings/ThemeSettings.tsx
++++ b/apps/web/src/components/settings/ThemeSettings.tsx
+@@ -23,6 +23,7 @@ import {
+   type ThemeAppearance,
+   type ThemeDefinition,
+   type ThemeHalves,
++  CALMER_THEME,
+   T3_CHAT_THEME,
+   EMBER_THEME,
+   GROVE_THEME,
+@@ -57,6 +58,7 @@ import { ThemeWireframe } from "./ThemeWireframe";
+ import { T, useGT, plural, part } from "gt-react";
+ 
+ const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
++  CALMER_THEME,
+   T3_CHAT_THEME,
+   GROVE_THEME,
+   OCEAN_THEME,
+diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
+index 8999090d..2267ea4c 100644
+--- a/apps/web/src/components/sidebar/SidebarChrome.tsx
++++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
+@@ -25,7 +25,6 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useWrappedUnopened } from "../../state/wrappedNotice";
+ import { cn } from "../../lib/utils";
+ import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+-import { T3Wordmark } from "../T3Wordmark";
+ import {
+   resolveEnvironmentIdentificationPillLabel,
+   resolveSidebarStageBackdropVariant,
+@@ -47,6 +46,7 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
+ import { IssueGlyph } from "../issue/issuePresentation";
+ import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
+ import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
++import { SidebarUsageRings, useSidebarUsage } from "./SidebarUsageRings";
+ import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
+ import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
+ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
+@@ -184,7 +184,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+   const router = useRouter();
+   return (
+     <Link
+-      aria-label={gt`T3 Code home`}
++      aria-label={gt`Calmer home`}
+       className={cn(
+         "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
+         onBackdrop ? "text-white" : "text-foreground",
+@@ -205,15 +205,17 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+   return (
+     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+-      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
++      <svg aria-hidden width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeOpacity="0.82" strokeWidth="1.65" strokeLinecap="round">
++        <path d="M1 4 Q4 1 8 4 T15 4 M1 9 Q4 6 8 9 T15 9" />
++      </svg>
+       <span
+         className={cn(
+           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+-          onBackdrop ? "text-white/70" : "text-muted-foreground",
++          onBackdrop ? "text-white/70" : "text-foreground",
+         )}
+       >
+         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+-        {"Code"}
++        {"Calmer"}
+       </span>
+     </span>
+   );
+@@ -256,6 +258,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+   const pullRequestsSupported = usePullRequestsSupported();
+   const issuesSupported = useIssuesSupported();
+   const [hiddenEntries] = useHiddenNavigationEntries();
++  const usage = useSidebarUsage();
+   const closeMobileSidebar = () => {
+     if (isMobile) {
+       setOpenMobile(false);
+@@ -337,7 +340,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+               onClick={handleIssuesClick}
+             />
+           ) : null}
+-          {!hiddenEntries.includes("usage") ? (
++          <SidebarUsageRings summaries={usage.summaries} now={usage.now} />
++          {usage.summaries.length === 0 && !hiddenEntries.includes("usage") ? (
+             <SidebarUtilityItem
+               icon={<ChartNoAxesColumnIcon />}
+               label={gt`Usage`}
+diff --git a/apps/web/src/hooks/useSettings.ts b/apps/web/src/hooks/useSettings.ts
+index efddd7b9..94d1c10c 100644
+--- a/apps/web/src/hooks/useSettings.ts
++++ b/apps/web/src/hooks/useSettings.ts
+@@ -424,7 +424,7 @@ export function useEnvironmentIdentificationMode(): EnvironmentIdentificationMod
+   const activeTheme = resolveThemeHalf(theme, themeHalves, resolvedTheme);
+   const activeThemeDefinition = getThemeDefinition(activeTheme);
+   return resolveEnvironmentIdentificationMode({
+-    mode,
++    mode: mode === "artwork" ? "pill" : mode,
+     settingsHydrated,
+     paletteThemeActive: previewSidebarArtwork !== null || activeThemeDefinition !== null,
+     paletteThemeAllowsArtwork: previewSidebarArtwork ?? themeAllowsSidebarArtwork(activeTheme),
+diff --git a/apps/web/src/hooks/useTheme.ts b/apps/web/src/hooks/useTheme.ts
+index 42b1c53a..98032382 100644
+--- a/apps/web/src/hooks/useTheme.ts
++++ b/apps/web/src/hooks/useTheme.ts
+@@ -41,9 +41,9 @@ type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
+ const STORAGE_KEY = "t3code:theme";
+ const MEDIA_QUERY = "(prefers-color-scheme: dark)";
+ const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
+-  theme: "system",
+-  resolvedTheme: "light",
+-  systemDark: false,
++  theme: "calmer",
++  resolvedTheme: "dark",
++  systemDark: true,
+   followSystem: true,
+   appearanceMode: "system",
+   themeHalves: null,
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 24088c47..e7df944e 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -5,6 +5,8 @@ import ReactDOM from "react-dom/client";
+ 
+ import "@fontsource-variable/inter";
+ import "./index.css";
++import "./calmer/calmer.css";
++import "./calmer/calmerMotion";
+ 
+ import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
+ import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+diff --git a/apps/web/src/rightPanelStore.ts b/apps/web/src/rightPanelStore.ts
+index 81e5477c..9eeb1ea6 100644
+--- a/apps/web/src/rightPanelStore.ts
++++ b/apps/web/src/rightPanelStore.ts
+@@ -336,7 +336,7 @@ const EMPTY_THREAD_STATE: ThreadRightPanelState = {
+ };
+ 
+ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
+-  inlineOpen: true,
++  inlineOpen: false,
+   popoverOpen: false,
+ };
+ 
+diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
+index 92977d0a..65a59411 100644
+--- a/apps/web/src/themePalette.ts
++++ b/apps/web/src/themePalette.ts
+@@ -43,6 +43,7 @@ import {
+ } from "@t3tools/shared/themeFile";
+ import {
+   BUILT_IN_THEMES,
++  CALMER_THEME,
+   EMBER_THEME,
+   GROVE_THEME,
+   IRIS_THEME,
+@@ -74,7 +75,15 @@ import { applyThemeBackground } from "./themeBackground";
+ import { applyThemeCss } from "./themeCss";
+ import { themeServerEnvironmentThemesAtom } from "./state/server";
+ 
+-export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
++export {
++  CALMER_THEME,
++  EMBER_THEME,
++  GROVE_THEME,
++  IRIS_THEME,
++  OCEAN_THEME,
++  T3_CHAT_THEME,
++  THEME_COLOR_ROLES,
++};
+ export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
+ export {
+   createVividThemeColors,
+diff --git a/packages/client-runtime/src/connection/routes.ts b/packages/client-runtime/src/connection/routes.ts
+index 2506001d..b9290f49 100644
+--- a/packages/client-runtime/src/connection/routes.ts
++++ b/packages/client-runtime/src/connection/routes.ts
+@@ -284,7 +284,7 @@ export function addressLabelText(
+       return "VPN";
+     case "public":
+       return (
+-        (httpBaseUrl === null ? null : (parseUrl(httpBaseUrl)?.hostname ?? null)) ??
++        (httpBaseUrl === null ? undefined : parseUrl(httpBaseUrl)?.hostname) ??
+         resolve(msg("Remote link"))
+       );
+   }
+diff --git a/packages/shared/src/themePalettes.ts b/packages/shared/src/themePalettes.ts
+index d57ca1e6..eb2538f7 100644
+--- a/packages/shared/src/themePalettes.ts
++++ b/packages/shared/src/themePalettes.ts
+@@ -1,4 +1,11 @@
+-export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
++export const BUILT_IN_THEME_IDS = [
++  "calmer",
++  "t3-chat",
++  "grove",
++  "ocean",
++  "ember",
++  "iris",
++] as const;
+ 
+ export const MOBILE_DEFAULT_THEME_ID = "t3-code";
+ 
+@@ -736,7 +743,143 @@ export const IRIS_THEME: ThemeDefinition = {
+   sidebarArtwork: true,
+ };
+ 
++export const CALMER_THEME: ThemeDefinition = {
++  id: "calmer",
++  label: "Calmer",
++  appearance: "dark",
++  colors: fillPalette({
++    canvas: "#1f1f1f",
++    chrome: "#131313",
++    toolbar: "#1f1f1f",
++    toolbarForeground: "#e8e8e8",
++    toolbarBorder: "#262626",
++    toolbarControl: "#262626",
++    toolbarControlForeground: "#d4d4d4",
++    toolbarControlHover: "#2e2e2e",
++    surface: "#262626",
++    surfaceRaised: "#2b2b2b",
++    surfaceOverlay: "#2b2b2b",
++    text: "#ececec",
++    textMuted: "#9a9a9a",
++    border: "#2e2e2e",
++    input: "#363636",
++    focus: "#3b82f6",
++    accent: "#3b82f6",
++    accentForeground: "#ffffff",
++    secondary: "#262626",
++    secondaryForeground: "#e4e4e4",
++    muted: "#262626",
++    mutedForeground: "#8e8e8e",
++    placeholder: "#6e6e6e",
++    secondaryLabel: "#8e8e8e",
++    iconMuted: "#7c7c7c",
++    error: "#ef4444",
++    errorForeground: "#f87171",
++    errorSurface: "#2c1c1c",
++    warning: "#f59e0b",
++    warningForeground: "#fbbf24",
++    warningSurface: "#2c2416",
++    update: "#3b82f6",
++    updateForeground: "#7cc0ff",
++    updateSurface: "#1b2638",
++    accentSurface: "#242b35",
++    accentSurfaceForeground: "#8ec5ff",
++    messageSurface: "#2b2b2b",
++    messageForeground: "#ececec",
++    messageAction: "#7d7d7d",
++    messageActionForeground: "#141414",
++    messageActionHover: "#d4d4d4",
++    codeBackground: "#282828",
++    codeForeground: "#e2e2e2",
++    searchMatchBackground: "#5c4a1e",
++    searchMatchForeground: "#f7f7f7",
++    searchMatchActiveBackground: "#9a7418",
++    searchMatchActiveForeground: "#ffffff",
++    sidebar: "#131313",
++    sidebarForeground: "#d4d4d4",
++    sidebarMutedForeground: "#888888",
++    sidebarControlSurface: "#222222",
++    sidebarRowHover: "#1f1f1f",
++    sidebarRowActive: "#2b2b2b",
++    sidebarRowSelected: "#2b2b2b",
++    sidebarBorder: "#131313",
++    terminalBackground: "#1f1f1f",
++    terminalForeground: "#e8e8e8",
++    terminalCursor: "#ececec",
++    terminalSelection: "#2e3b4e",
++    terminalScrollbar: "#3a3a3a",
++    terminalScrollbarHover: "#4a4a4a",
++  }),
++  variants: {
++    light: fillPalette({
++      canvas: "#fcfcfc",
++      chrome: "#f3f3f3",
++      toolbar: "#fcfcfc",
++      toolbarForeground: "#1f1f1f",
++      toolbarBorder: "#ececec",
++      toolbarControl: "#f4f4f4",
++      toolbarControlForeground: "#262626",
++      toolbarControlHover: "#eaeaea",
++      surface: "#f5f5f5",
++      surfaceRaised: "#f7f7f7",
++      surfaceOverlay: "#ffffff",
++      text: "#1c1c1c",
++      textMuted: "#686868",
++      border: "#e5e5e5",
++      input: "#d6d6d6",
++      focus: "#0170ee",
++      accent: "#0170ee",
++      accentForeground: "#ffffff",
++      secondary: "#f2f2f2",
++      secondaryForeground: "#1f1f1f",
++      muted: "#f2f2f2",
++      mutedForeground: "#737373",
++      placeholder: "#8c8c8c",
++      secondaryLabel: "#737373",
++      iconMuted: "#737373",
++      error: "#dc2626",
++      errorForeground: "#b91c1c",
++      errorSurface: "#fef2f2",
++      warning: "#d97706",
++      warningForeground: "#b45309",
++      warningSurface: "#fffbeb",
++      update: "#0170ee",
++      updateForeground: "#015ec7",
++      updateSurface: "#eff6ff",
++      accentSurface: "#eef4ff",
++      accentSurfaceForeground: "#015ec7",
++      messageSurface: "#ececec",
++      messageForeground: "#1c1c1c",
++      messageAction: "#262626",
++      messageActionForeground: "#fcfcfc",
++      messageActionHover: "#141414",
++      codeBackground: "#f2f2f2",
++      codeForeground: "#1f1f1f",
++      searchMatchBackground: "#ffde8b",
++      searchMatchForeground: "#21180a",
++      searchMatchActiveBackground: "#eea52b",
++      searchMatchActiveForeground: "#21180a",
++      sidebar: "#f3f3f3",
++      sidebarForeground: "#262626",
++      sidebarMutedForeground: "#6e6e6e",
++      sidebarControlSurface: "#e9e9e9",
++      sidebarRowHover: "#e9e9e9",
++      sidebarRowActive: "#e2e2e2",
++      sidebarRowSelected: "#e2e2e2",
++      sidebarBorder: "#f3f3f3",
++      terminalBackground: "#fcfcfc",
++      terminalForeground: "#1c1c1c",
++      terminalCursor: "#1c1c1c",
++      terminalSelection: "#dbeafe",
++      terminalScrollbar: "#d4d4d4",
++      terminalScrollbarHover: "#b8b8b8",
++    }),
++  },
++  sidebarArtwork: false,
++};
++
+ export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
++  CALMER_THEME,
+   T3_CHAT_THEME,
+   GROVE_THEME,
+   OCEAN_THEME,
