@@ -5,6 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "node build.mjs --check",
-    "dev": "node build.mjs --dev"
+    "dev": "node build.mjs --dev",
+    "test": "node build.mjs --test",
+    "save-patch": "node build.mjs --save-patch"
   }
 }
