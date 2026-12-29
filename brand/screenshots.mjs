@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const sharp = createRequire(`${root}.upstream/node_modules/.pnpm/node_modules/`)("sharp");
 
-/** Name and corner radius. The window is drawn at 2x and the details at 3x, so nothing is resized. */
-const IMAGES = { dark: 26, light: 26, profiles: 36, approval: 36, context: 30, usage: 26 };
+/** Name and corner radius. All are drawn at 3x, and nothing is resized. */
+const IMAGES = { dark: 36, light: 36, profiles: 36, approval: 36, context: 30, usage: 26 };
 
 for (const [name, radius] of Object.entries(IMAGES)) {
   const image = sharp(`${root}test-output/readme-${name}.png`);

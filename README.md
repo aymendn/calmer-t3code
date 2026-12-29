@@ -13,7 +13,7 @@ Your threads, agents and settings stay as they are.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dark.webp">
-  <img src="docs/light.webp" alt="A thread in Calmer. The sidebar groups threads by project and marks the ones that are working, done or waiting for you. Branch, limits and context sit beside the chat.">
+  <img src="docs/light.webp" alt="A thread in Calmer. The sidebar groups threads by project and marks the ones that are working or done. Context, branch and changes sit below the message box.">
 </picture>
 
 <br>
