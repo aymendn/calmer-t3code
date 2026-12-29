@@ -29,7 +29,7 @@ import { vcsEnvironment } from "~/state/vcs";
 const RADIUS = 6.25;
 const TURN = 2 * Math.PI * RADIUS;
 
-/** How full the conversation's context is, beside the model it belongs to. */
+/** The tokens the conversation holds. A share of the window alone hides how many that is. */
 export function ContextRing({
   usage,
   onCompact,
@@ -43,9 +43,13 @@ export function ContextRing({
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
-  if (!usage?.maxTokens || usage.usedPercentage === null) return null;
-  const used = Math.round(Math.max(0, Math.min(100, usage.usedPercentage)));
-  const low = used >= 90 ? "error" : used >= 80 ? "warning" : undefined;
+  if (!usage) return null;
+  const tokens = formatContextWindowTokens(usage.usedTokens, locale);
+  const used =
+    usage.maxTokens && usage.usedPercentage !== null
+      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
+      : null;
+  const low = used === null ? undefined : used >= 90 ? "error" : used >= 80 ? "warning" : undefined;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -55,16 +59,20 @@ export function ContextRing({
         render={
           <ComposerControl
             size="xs"
-            className="cal-context"
+            className="cal-context @xl/composer-surface:ml-auto"
+            data-composer-context-control
             data-low={low}
-            aria-label={gt`Context: ${{ used }}% used`}
+            aria-label={gt`Context: ${{ usedTokens: tokens }} tokens used`}
           />
         }
       >
-        <svg aria-hidden viewBox="0 0 16 16">
-          <circle cx={8} cy={8} r={RADIUS} />
-          <circle cx={8} cy={8} r={RADIUS} strokeDasharray={`${(used / 100) * TURN} ${TURN}`} />
-        </svg>
+        {used === null ? null : (
+          <svg aria-hidden viewBox="0 0 16 16">
+            <circle cx={8} cy={8} r={RADIUS} />
+            <circle cx={8} cy={8} r={RADIUS} strokeDasharray={`${(used / 100) * TURN} ${TURN}`} />
+          </svg>
+        )}
+        <span>{tokens}</span>
       </PopoverTrigger>
       <PopoverPopup side="top" align="end" padding="none" width="sm" initialFocus={false}>
         <div className="cal-usage">
@@ -72,12 +80,18 @@ export function ContextRing({
             <div className="cal-usage-meter" data-low={low}>
               <span>{gt({ context: "context window row label" })`Context`}</span>
               <small>
-                {`${formatContextWindowTokens(usage.usedTokens, locale)} / ${formatContextWindowTokens(usage.maxTokens, locale)}`}
+                {usage.maxTokens
+                  ? `${tokens} / ${formatContextWindowTokens(usage.maxTokens, locale)}`
+                  : tokens}
               </small>
-              <b>{`${used}%`}</b>
-              <i aria-hidden>
-                <i style={{ width: `${used}%` }} />
-              </i>
+              {used === null ? null : (
+                <>
+                  <b>{`${used}%`}</b>
+                  <i aria-hidden>
+                    <i style={{ width: `${used}%` }} />
+                  </i>
+                </>
+              )}
             </div>
             <small>{formatContextWindowCompactionMessage(usage.autoCompactThreshold, m, locale)}</small>
           </section>

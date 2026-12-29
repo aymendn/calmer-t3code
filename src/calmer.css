@@ -611,11 +611,19 @@ svg.lucide:not(.cal-icon) {
   background: none;
   backdrop-filter: none;
 }
-/* Context fills beside the model; what changed sits after its branch. */
+/* Under the composer: tokens held, the branch, and what changed on it. */
 .cal-context svg {
-  width: 16px !important;
-  height: 16px !important;
+  width: 14px !important;
+  height: 14px !important;
   rotate: -90deg;
+}
+.cal-context {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+/* It takes the branch's place as the first thing on the right. */
+[data-slot="composer-context-strip"] .cal-context ~ * {
+  margin-left: 0;
 }
 .cal-context circle {
   fill: none;

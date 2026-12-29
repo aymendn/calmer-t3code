@@ -152,19 +152,30 @@ index 821d7ed3..7eaf30a4 100644
              backdropPressRef.current = event.target === event.currentTarget;
            }}
 diff --git a/apps/web/src/components/BranchToolbar.tsx b/apps/web/src/components/BranchToolbar.tsx
-index d25a312b..753a61bc 100644
+index d25a312b..b6327a2a 100644
 --- a/apps/web/src/components/BranchToolbar.tsx
 +++ b/apps/web/src/components/BranchToolbar.tsx
-@@ -166,7 +166,7 @@ interface BranchToolbarProps {
+@@ -166,8 +166,10 @@ interface BranchToolbarProps {
    onCheckoutPullRequestRequest?: (reference: string) => void;
    onComposerFocusRequest?: () => void;
    composerTarget?: ComposerThreadTarget | undefined;
 -  /** Shown at the end of the composer strip, such as the new thread's permissions. */
 +  /** Shown at the end of the composer strip, such as the new thread's permissions, or of this panel row. */
    trailing?: ReactNode;
++  /** Shown in the composer strip before the branch. */
++  beforeBranch?: ReactNode;
    availableEnvironments?: readonly EnvironmentOption[];
    onEnvironmentChange?: (environmentId: EnvironmentId) => void;
-@@ -882,20 +882,26 @@ export const BranchToolbar = memo(function BranchToolbar({
+ }
+@@ -765,6 +767,7 @@ export const BranchToolbar = memo(function BranchToolbar({
+   composerTarget,
+   availableEnvironments,
+   onEnvironmentChange,
++  beforeBranch,
+   trailing,
+ }: BranchToolbarProps) {
+   const m = useMessages();
+@@ -882,20 +885,26 @@ export const BranchToolbar = memo(function BranchToolbar({
        (panelSection === "all" || panelSection === "workspace");
      const showBranchRow = panelSection === "all" || panelSection === "branch";
      // Thread details hides a block only when it is `:empty`, so skip the wrapper too.
@@ -197,6 +208,14 @@ index d25a312b..753a61bc 100644
              forceNewWorktree={forceNewWorktree}
              className="w-full"
              environmentId={environmentId}
+@@ -977,6 +986,7 @@ export const BranchToolbar = memo(function BranchToolbar({
+           offersBaseBranch={!showBranchControls}
+         />
+       ) : null}
++      {beforeBranch}
+       {!showGitControls ? null : !showBranchControls ? (
+         startsNewWorktree ? (
+           <span
 diff --git a/apps/web/src/components/BranchToolbarBranchSelector.tsx b/apps/web/src/components/BranchToolbarBranchSelector.tsx
 index fb35d7a4..cd08a900 100644
 --- a/apps/web/src/components/BranchToolbarBranchSelector.tsx
@@ -295,7 +314,7 @@ index 71f3882a..c377f2ec 100644
    current: T,
  ): T {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b36873a6..c87a07d9 100644
+index b36873a6..7070cd88 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -54,6 +54,7 @@ import {
@@ -318,7 +337,7 @@ index b36873a6..c87a07d9 100644
    useThreadHandoffBannerItem,
  } from "./chat/ThreadHandoffBanner";
  import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
-+import { ComposerChanges } from "../calmer/ComposerMeta";
++import { ComposerChanges, ContextRing } from "../calmer/ComposerMeta";
  import { ComposerContextPermissions } from "./ComposerContextPermissions";
  import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
  import { isEditableFocused } from "../lib/editableFocus";
@@ -500,11 +519,29 @@ index b36873a6..c87a07d9 100644
                                  activeThreadModelSelection={composerThreadModelSelection}
                                  activeProjectId={activeProject?.id ?? null}
                                  projectName={activeProject?.title}
-+                                contextWindow={activeContextWindow}
++                                contextWindow={showComposerContextStrip ? null : activeContextWindow}
                                  compactThreadUnavailable={compactThreadUnavailable}
                                  compactDisabled={compactDisabled}
                                  resolvedTheme={resolvedTheme}
-@@ -4762,7 +4848,17 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4721,6 +4807,17 @@ export default function ChatView(props: ChatViewProps) {
+                             {showComposerContextStrip && (
+                               <div className="pointer-events-auto">
+                                 <BranchToolbar
++                                  beforeBranch={
++                                    <ContextRing
++                                      usage={activeContextWindow}
++                                      onCompact={
++                                        compactThreadUnavailable
++                                          ? undefined
++                                          : onComposerCompactContextStable
++                                      }
++                                      compactDisabled={compactDisabled}
++                                    />
++                                  }
+                                   forceNewWorktree={multipleModelSelections !== null}
+                                   ref={branchToolbarRef}
+                                   environmentId={activeThread.environmentId}
+@@ -4762,7 +4859,17 @@ export default function ChatView(props: ChatViewProps) {
                                    }
                                    availableEnvironments={logicalProjectEnvironments}
                                    {...(isServerThread
@@ -523,7 +560,7 @@ index b36873a6..c87a07d9 100644
                                      : {
                                          trailing: (
                                            <ComposerContextPermissions
-@@ -4798,6 +4894,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4798,6 +4905,7 @@ export default function ChatView(props: ChatViewProps) {
                      </div>
                      <div
                        aria-hidden
@@ -531,7 +568,7 @@ index b36873a6..c87a07d9 100644
                        className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                      />
                    </div>
-@@ -4889,6 +4986,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4889,6 +4997,10 @@ export default function ChatView(props: ChatViewProps) {
                    onAddProjectScript={saveProjectScriptStable}
                    onUpdateProjectScript={updateProjectScriptStable}
                    onDeleteProjectScript={deleteProjectScriptStable}
@@ -542,7 +579,7 @@ index b36873a6..c87a07d9 100644
                    usage={{
                      providerInstanceId: activeProviderInstanceId,
                      model: activeUsageModel,
-@@ -4931,6 +5032,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4931,6 +5043,7 @@ export default function ChatView(props: ChatViewProps) {
          ) : null}
        </div>
  
