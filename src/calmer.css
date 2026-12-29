@@ -439,7 +439,12 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 }
 [data-testid="sidebar-row-folder"] .tabular-nums .text-xs {
   font-size: 12px;
+}
+[data-testid="sidebar-row-folder"] .tabular-nums .text-xs:not(:has(.cal-time)) {
   opacity: 0.55;
+}
+[data-testid="sidebar-row-folder"] .cal-time {
+  opacity: calc(0.55 + 0.45 * var(--cal-fresh, 0));
 }
 /* Titles lead. What serves them stays faint, or away, until the pointer comes near. */
 [data-sidebar-row^="shelf:"] > :not(:first-child) {
@@ -717,6 +722,11 @@ svg.lucide:not(.cal-icon) {
       var(--cal-warm),
     var(--muted-foreground)
   );
+}
+/* A thread's age: bright blue while it is recent, the row's own gray after an hour. Blue alone reads
+   darker than the gray, so the shade is a light one and folder rows also dim with age. */
+.cal-time {
+  color: color-mix(in oklab, var(--update-foreground, var(--info-foreground)) calc(var(--cal-fresh, 0) * 100%), currentColor);
 }
 .cal-changes {
   gap: 6px;
