@@ -3,7 +3,7 @@
 import * as DateTime from "effect/DateTime";
 import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { cdp, commands, page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import "~/calmer/calmer.css";
 import "~/calmer/calmerMotion";
@@ -95,7 +95,12 @@ it("takes the README screenshots", async () => {
   if (badge) badge.style.visibility = "hidden";
   const rest = async () => { document.activeElement?.blur(); await userEvent.hover($("[data-chat-header]")); await wait(700); };
   const go = async (id) => { await app.router.navigate({ to: `/${ENVIRONMENT_ID}/${id}` }); await wait(900); await rest(); };
-  const shot = (name) => page.screenshot({ path: `gallery/readme-${name}.png` });
+  // Double resolution, so the images stay sharp on GitHub.
+  const shot = async (name) => {
+    const { x, y, width, height } = window.frameElement.getBoundingClientRect();
+    const { data } = await cdp().send("Page.captureScreenshot", { format: "png", clip: { x, y, width, height, scale: 2 } });
+    await commands.writeFile(`src/calmer/gallery/readme-${name}.png`, data, "base64");
+  };
   await rest();
   await shot("dark");
   setAppearanceMode("light");

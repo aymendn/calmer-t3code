@@ -1,69 +1,108 @@
-<img src="brand/calmer.svg" width="96" alt="Calmer's icon: a pixel C that fades from white to blue.">
+<div align="center">
 
-# Calmer
+<img src="brand/calmer.png" width="128" alt="">
 
-A quieter interface for the [T3 Code](https://t3.codes) desktop app. Your threads, agents and settings stay as they are.
+<h1>Calmer</h1>
 
-Calmer is unofficial. It is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
+**A quieter interface for the [T3 Code](https://t3.codes) desktop app.**<br>
+Your threads, agents and settings stay as they are.
+
+[**Download**](https://github.com/aymendn/calmer-t3code/releases/latest) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Update](#update) &nbsp;·&nbsp; [Build from source](#build-from-source) &nbsp;·&nbsp; [Report a problem](https://github.com/aymendn/calmer-t3code/issues)
+
+<br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dark.webp">
   <img src="docs/light.webp" alt="A thread in Calmer. The sidebar groups threads by project, and the context used, branch and changes sit below the message box.">
 </picture>
 
+<br>
+
+<sub>Calmer is unofficial. It is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.</sub>
+
+</div>
+
+<br>
+
+<h2 align="center">What is different</h2>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/profiles.webp" alt="Creating a profile called Side projects and picking its icon and color.">
+      <h3>Profiles</h3>
+      <p>Keep work and side projects apart. Give each profile a name, an icon and its own projects, then swipe the sidebar to switch.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/approval.webp" alt="A command waiting for approval directly above the message box, with Decline and Approve buttons.">
+      <h3>Requests where you type</h3>
+      <p>Approvals and questions wait right above the message box, so you never scroll to find them.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/context.webp" alt="The context ring is open and shows 84k of 200k tokens used.">
+      <h3>Context in view</h3>
+      <p>Tokens used, branch and changes sit below the message box. Hover the ring for details.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/usage.webp" alt="Hovering a usage ring in the sidebar shows how much of the Codex session and weekly limits is left.">
+      <h3>Usage at a glance</h3>
+      <p>Small rings in the sidebar show how much of each agent's limit is left, and when it resets.</p>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+
+A theme with fewer borders and softer icons, in dark and light.<br>
+Smooth motion when you open threads, tool calls, images and menus.<br>
+Slightly larger chat text, and settings that open beside your threads.
+
 <sub>All screenshots use made-up projects.</sub>
 
-## What is different
+</div>
 
-**Profiles keep your projects apart.** Give each one a name, an icon and its own projects, then swipe the sidebar to switch.
+<br>
 
-<img src="docs/profiles.webp" width="480" alt="Creating a profile called Side projects and picking its icon and color.">
+<h2 align="center">Install</h2>
 
-**Approvals and questions wait right above the message box.**
+> [!IMPORTANT]
+> Calmer needs T3 Code **Nightly** `0.1.19-nightly.20261227.6872`. Check yours in **About T3 Code**. If it is newer, Calmer may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases.
 
-<img src="docs/approval.webp" width="640" alt="A command waiting for approval directly above the message box, with Decline and Approve buttons.">
+1. **Download** the zip from the [latest release](https://github.com/aymendn/calmer-t3code/releases/latest).
+2. **Unzip** it and move the `calmer` folder somewhere you will keep it.
+3. In T3 Code, choose **View → Use Custom Frontend…**, select the `calmer` folder and choose **Trust and Use**. On Windows and Linux, press <kbd>Alt</kbd> to show the menu.
 
-**Context, branch and changes stay in view.** Hover the context ring for details.
-
-<img src="docs/context.webp" width="640" alt="The context ring is open and shows 84k of 200k tokens used.">
-
-Also:
-
-- A Calmer theme with fewer borders and softer icons, in dark and light.
-- Smooth motion when you open threads, tool calls, images and menus.
-- Slightly larger chat text, with its own size setting under **Settings → Appearance**.
-- Settings open beside your threads, not over them.
-
-## Install
+To go back, choose **View → Restore Bundled Frontend**. It works even if Calmer is stuck.
 
 > [!WARNING]
 > A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. Only install it if you trust the person behind it. The full source is in this repository.
 
-You need the **Nightly** version of [T3 Code](https://t3.codes/download). This build is made for `0.1.19-nightly.20261227.6872`; check yours in **About T3 Code**. Other versions may not work correctly. If yours is newer, you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases.
+<details>
+<summary><b>Match the screenshots</b></summary>
 
-1. Download the zip from the [latest release](https://github.com/aymendn/calmer-t3code/releases/latest).
-2. Unzip it and move the `calmer` folder somewhere you will keep it.
-3. In T3 Code, choose **View → Use Custom Frontend…**, select the `calmer` folder and choose **Trust and Use**. On Windows and Linux, press **Alt** to show the menu.
+<br>
 
-To match the screenshots:
+| Setting | Where |
+| --- | --- |
+| Choose the **Calmer** theme, if you already use another one | **Settings → Appearance** |
+| Turn on **Composer context** | **Settings → Appearance** |
+| Turn on **Boring sidebar (group by project)** | **Settings → Labs** |
 
-- Choose the **Calmer** theme in **Settings → Appearance**, if you already use another one.
-- Turn on **Composer context** in **Settings → Appearance**.
-- Turn on **Boring sidebar (group by project)** in **Settings → Labs**.
+</details>
 
 Calmer is developed and tested on macOS. Windows and Linux are untested.
 
-## Update
+### Update
 
 Calmer does not update itself. When a new release is out, replace your `calmer` folder with the one in the new zip, and T3 Code reloads.
 
 If T3 Code updates first and something looks wrong, go back to the normal interface until there is a matching release.
 
-## Go back
+<br>
 
-**View → Restore Bundled Frontend** brings back T3 Code's own interface, even if Calmer is stuck.
-
-## Build it yourself
+<h2 align="center">Build from source</h2>
 
 You need Git, Node.js 26 and [pnpm](https://pnpm.io) 12. The build downloads T3 Code's source and needs about 3 GB of space.
 
@@ -73,10 +112,12 @@ cd calmer-t3code
 npm run build
 ```
 
-Then select the `dist` folder in **View → Use Custom Frontend…**.
+Then choose **View → Use Custom Frontend…** and select the `dist` folder.
 
 <details>
-<summary>How the repository works</summary>
+<summary><b>How the repository works</b></summary>
+
+<br>
 
 Calmer is a small set of files and one patch, applied to a fixed version of T3 Code.
 
@@ -84,7 +125,7 @@ Calmer is a small set of files and one patch, applied to a fixed version of T3 C
 | --- | --- |
 | `src/` | Calmer's own files |
 | `calmer.patch` | Calmer's edits to T3 Code's files |
-| `brand/` | Calmer's icon, and the script that draws it |
+| `brand/` | Calmer's icon, and the scripts that draw it and crop these screenshots |
 | `tests/` | Browser tests, including the one that takes these screenshots |
 | `build.mjs` | Downloads T3 Code, adds Calmer and builds it |
 | `.upstream/` | The downloaded T3 Code source (generated) |
@@ -98,23 +139,37 @@ Calmer is a small set of files and one patch, applied to a fixed version of T3 C
 | `npm run check` | Check types |
 | `npm test` | Run all tests, or one with `npm test -- Reading` |
 | `npm run save-patch` | Save edits made to T3 Code's files in `.upstream/` |
-| `npm run icons` | Redraw the icon files after changing `brand/render.mjs` |
+| `npm run icons` | Redraw the icon files after changing `brand/` |
+| `npm run screenshots` | Retake the images in `docs/` |
 
 Edit Calmer's files in `src/`, not their copies in `.upstream/`. After editing a T3 Code file in `.upstream/`, run `npm run save-patch`, or the edit is lost when the folder is deleted.
 
 </details>
 
-## Report a problem
+<details>
+<summary><b>Report a problem</b></summary>
+
+<br>
 
 [Open an issue](https://github.com/aymendn/calmer-t3code/issues) with your T3 Code version and a screenshot. If the problem is still there after **View → Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
 
-## License and credits
+</details>
 
-Calmer's own code is under the [MIT license](LICENSE). It builds on work by others, all under the MIT license. Their notices are in [`licenses`](licenses).
+<br>
 
-- [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.
-- [OpenCode](https://github.com/anomalyco/opencode), for its icons and the look and motion that inspired Calmer
-- [refurnish](https://github.com/maria-rcks/refurnish) by maria-rcks, for requests above the message box
-- [Minimal Usage Display](https://github.com/juliobsz/minimal-usage-display) by juliobsz, for the usage rings
+<h2 align="center">Credits</h2>
 
-T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by the MIT license.
+<div align="center">
+
+Calmer builds on work by others, all under the MIT license.
+
+[**T3 Code**](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.<br>
+[**OpenCode**](https://github.com/anomalyco/opencode), for its icons and the look and motion that inspired Calmer<br>
+[**refurnish**](https://github.com/maria-rcks/refurnish) by maria-rcks, for requests above the message box<br>
+[**Minimal Usage Display**](https://github.com/juliobsz/minimal-usage-display) by juliobsz, for the usage rings
+
+<br>
+
+<sub>Calmer's own code is under the <a href="LICENSE">MIT license</a>. The notices for the work above are in <a href="licenses"><code>licenses</code></a>.<br>T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by the MIT license.</sub>
+
+</div>

@@ -8,6 +8,7 @@
     "dev": "node build.mjs --dev",
     "test": "node build.mjs --test",
     "save-patch": "node build.mjs --save-patch",
-    "icons": "node brand/render.mjs"
+    "icons": "node brand/render.mjs",
+    "screenshots": "node build.mjs --test Readme && node brand/screenshots.mjs"
   }
 }
