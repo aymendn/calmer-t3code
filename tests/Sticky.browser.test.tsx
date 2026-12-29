@@ -1,0 +1,44 @@
+// @ts-nocheck
+import { expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import { createRef } from "react";
+import "~/index.css";
+import "~/calmer/calmer.css";
+import { render } from "../../test/render";
+import { setAppearanceMode, setTheme } from "~/hooks/useTheme";
+import { MessagesTimeline } from "~/components/chat/MessagesTimeline";
+const AT = "2026-03-17T19:12:28.000Z";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const msg = (id, role, text) => ({ id: `entry-${id}`, kind: "message", createdAt: AT, message: { id, role, text, runId: "r", createdAt: AT, updatedAt: AT, streaming: false } });
+const code = Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long block that scrolls under its own header`).join("\n");
+const MD = `Before the block.\n\n\`\`\`text\n${code}\n\`\`\`\n\n${"After the block.\n\n".repeat(30)}`;
+const props = () => ({ topFadeEnabled: true, isWorking: false, listRef: createRef(), latestRun: null, turnDiffSummaries: [], runs: [], routeThreadKey: `environment-local:t-sticky`, onOpenThread() {}, onForkFromRun: async () => {}, supportsConversationRollback: false, onRevertToTurnCount() {}, isRevertingCheckpoint: false, onImageExpand() {}, activeThreadEnvironmentId: "environment-local", timestampFormat: "locale", resolvedTheme: "dark", anchorMessageId: null, onAnchorReady() {}, onAnchorSizeChanged() {}, contentInsetEndAdjustment: 0, emptyPlaceholderInset: 0, liveFollowEnabled: false, onIsAtEndChange() {} });
+it("covers code above its pinned header", async () => {
+  setTheme("calmer"); setAppearanceMode("dark");
+  await page.viewport(900, 500);
+  const container = document.createElement("div");
+  container.style.cssText = "height:480px;width:880px;display:flex;flex-direction:column;";
+  await using s = await render(<MessagesTimeline {...props()} timelineEntries={[msg("u", "user", "Hello"), msg("a", "assistant", MD)]} />, { container });
+  await wait(1000);
+  const scroller = document.querySelector(".messages-timeline-scroll");
+  const header = document.querySelector(".chat-markdown-codeblock-header");
+  const top = () => header.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  scroller.scrollTop = 0;
+  await wait(300);
+  await page.screenshot({ path: "gallery/sticky-rest.png" });
+  scroller.scrollTop += top() + 150;
+  await wait(500);
+  await page.screenshot({ path: "gallery/sticky-pinned.png" });
+  expect(top()).toBeCloseTo(14, 0);
+  const cover = getComputedStyle(header, "::before");
+  expect(cover.height).toBe("28px");
+  expect(cover.backgroundColor).toBe(getComputedStyle(header.parentElement).backgroundColor);
+  // Whatever sits above the header is the header's own cover, not a line of code.
+  const box = header.getBoundingClientRect();
+  document.querySelectorAll(".chat-markdown-codeblock-header").forEach((h) => (h.style.pointerEvents = "auto"));
+  const style = document.createElement("style");
+  style.textContent = ".chat-markdown-codeblock-header::before{pointer-events:auto!important}";
+  document.head.append(style);
+  for (const up of [2, 7, 12]) expect(document.elementFromPoint(box.left + 40, box.top - up)).toBe(header);
+  style.remove();
+});

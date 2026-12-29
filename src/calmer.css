@@ -519,6 +519,24 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   font-weight: 440;
   line-height: 1.6;
 }
+/* Messages dissolve just under the title bar, slightly softer than T3's 24px. */
+.messages-timeline-scroll.topbar-scroll-fade {
+  --workspace-titlebar-scroll-fade-height: 1.75rem;
+}
+/* A pinned code header tucks halfway into that fade, and covers the lines passing above it.
+   The block clips this to its own top edge while the header is not pinned. */
+.messages-timeline-scroll.topbar-scroll-fade .chat-markdown-codeblock-header.sticky {
+  top: calc(var(--workspace-titlebar-scroll-fade-height) / 2);
+}
+.messages-timeline-scroll .chat-markdown-codeblock-header.sticky::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: var(--workspace-titlebar-scroll-fade-height);
+  background: inherit;
+  pointer-events: none;
+}
 /* Whole messages, at the size picked in Appearance. Everything inside is in em, so headings, tables
    and the space between blocks keep their proportions; one-line previews are spans and stay put. */
 .messages-timeline-scroll div.chat-markdown {
