@@ -9,8 +9,10 @@ const web = resolve(repo, "apps/web");
 const tag = "v0.1.19-nightly.20261227.6872";
 const revision = "848b8928f6db2b8894240ddb46484725aa17057d";
 const patch = resolve(root, "calmer.patch");
+// Calmer's icons replace T3 Code's by file name, so the patch leaves them out.
+const icons = readdirSync(resolve(root,"brand/public"));
 if (process.argv.includes("--save-patch")) {
-  writeFileSync(patch, execFileSync("git",["diff","--binary"],{cwd:repo,maxBuffer:1e9}));
+  writeFileSync(patch, execFileSync("git",["diff","--binary","--",".",...icons.map(file => `:!apps/web/public/${file}`)],{cwd:repo,maxBuffer:1e9}));
   process.exit();
 }
 function run(cwd, command, ...args) {
@@ -46,6 +48,7 @@ mkdirSync(dest,{recursive:true});
 removeTests();
 for (const file of readdirSync(dest)) if (!existsSync(resolve(src,file))) rmSync(resolve(dest,file),{recursive:true});
 for (const file of filesIn(src)) sync(src,file);
+for (const file of icons) cpSync(resolve(root,"brand/public",file),resolve(web,"public",file));
 if (!existsSync(resolve(repo,"node_modules/.bin/vp")) || (dev && !existsSync(resolve(repo,"scripts/node_modules/@effect/platform-node"))))
   run(repo,"pnpm","install","--frozen-lockfile","--filter","@t3tools/web...","--filter","@t3tools/monorepo", ...(dev ? ["--filter","t3...","--filter","@t3tools/scripts..."] : []));
 if (dev) {

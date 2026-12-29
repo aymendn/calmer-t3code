@@ -7,6 +7,7 @@
     "check": "node build.mjs --check",
     "dev": "node build.mjs --dev",
     "test": "node build.mjs --test",
-    "save-patch": "node build.mjs --save-patch"
+    "save-patch": "node build.mjs --save-patch",
+    "icons": "node brand/render.mjs"
   }
 }

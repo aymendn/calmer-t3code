@@ -1,5 +1,5 @@
 diff --git a/apps/web/index.html b/apps/web/index.html
-index fbf05f4c..419b6652 100644
+index fbf05f4c..c5dabafa 100644
 --- a/apps/web/index.html
 +++ b/apps/web/index.html
 @@ -52,6 +52,20 @@
@@ -44,6 +44,41 @@ index fbf05f4c..419b6652 100644
            const systemMode = prefersDark ? "dark" : "light";
            const storedAppearanceMode = window.localStorage.getItem(
              THEME_APPEARANCE_MODE_STORAGE_KEY,
+@@ -732,16 +747,16 @@
+       // Apply the desktop preload's branding before the browser parses the title below
+       // so Electron doesn't briefly show the web build's channel in the window title.
+       const desktopDisplayName = window.desktopBridge?.getAppBranding?.()?.displayName;
+-      if (desktopDisplayName) document.title = desktopDisplayName;
++      if (desktopDisplayName) document.title = desktopDisplayName.replace("T3 Code", "Calmer");
+     </script>
+     <!-- vite.config.ts stamps the web build's channel into this title. -->
+-    <title>T3 Code</title>
++    <title>Calmer</title>
+   </head>
+   <body>
+     <div id="root">
+       <div id="boot-shell">
+-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
+-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
++        <div id="boot-shell-card" aria-label="Calmer splash screen">
++          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Calmer" />
+           <div id="boot-shell-progress" hidden>
+             <p id="boot-shell-progress-title">Finishing update</p>
+             <div id="boot-shell-progress-track" aria-hidden="true">
+diff --git a/apps/web/public/manifest.webmanifest b/apps/web/public/manifest.webmanifest
+index 26d1c2e0..b0d97311 100644
+--- a/apps/web/public/manifest.webmanifest
++++ b/apps/web/public/manifest.webmanifest
+@@ -1,7 +1,7 @@
+ {
+   "id": "/",
+-  "name": "T3 Code",
+-  "short_name": "T3 Code",
++  "name": "Calmer",
++  "short_name": "Calmer",
+   "start_url": "/",
+   "scope": "/",
+   "display": "standalone",
 diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
 index cca358d5..671c39a9 100644
 --- a/apps/web/src/appearanceFonts.ts
@@ -78,6 +113,32 @@ index cca358d5..671c39a9 100644
      LIST_MARKER_PROBE_TEXT,
    );
    if (markerWidth === null) {
+diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
+index 2857c743..037db833 100644
+--- a/apps/web/src/branding.ts
++++ b/apps/web/src/branding.ts
+@@ -19,16 +19,17 @@ const hostedAppChannel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLower
+ export const HOSTED_APP_CHANNEL =
+   hostedAppChannel === "latest" || hostedAppChannel === "nightly" ? hostedAppChannel : null;
+ export const HOSTED_APP_CHANNEL_LABEL = resolveHostedAppChannelLabel(HOSTED_APP_CHANNEL);
+-export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? "T3 Code";
++export const APP_BASE_NAME = "Calmer";
+ export const APP_STAGE_LABEL =
+   injectedDesktopAppBranding?.stageLabel ??
+   resolveWebAppStageLabel({
+     hostedAppChannel: HOSTED_APP_CHANNEL,
+     development: import.meta.env.DEV,
+   });
+-export const APP_DISPLAY_NAME =
+-  injectedDesktopAppBranding?.displayName ??
+-  formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
++export const APP_DISPLAY_NAME = formatAppDisplayName({
++  baseName: APP_BASE_NAME,
++  stageLabel: APP_STAGE_LABEL,
++});
+ export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
+ export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
+ // Redirects to the App Store or Google Play to match the phone that opens it.
 diff --git a/apps/web/src/components/AppRouteModal.tsx b/apps/web/src/components/AppRouteModal.tsx
 index 821d7ed3..7eaf30a4 100644
 --- a/apps/web/src/components/AppRouteModal.tsx
@@ -1038,6 +1099,24 @@ index b4ca6304..6df3cc27 100644
        <SidebarChromeFooter isElectron={isElectron} />
      </SidebarFolderDrop>
    );
+diff --git a/apps/web/src/components/T3Wordmark.tsx b/apps/web/src/components/T3Wordmark.tsx
+index b70b6082..67ec6553 100644
+--- a/apps/web/src/components/T3Wordmark.tsx
++++ b/apps/web/src/components/T3Wordmark.tsx
+@@ -1,11 +1,2 @@
+-import type { SVGProps } from "react";
+-
+-import { T3_WORDMARK_PATH } from "./t3WordmarkPath";
+-
+-export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
+-  return (
+-    <svg {...props} viewBox="15.5309 37 94.3941 56.96" xmlns="http://www.w3.org/2000/svg">
+-      <path d={T3_WORDMARK_PATH} fill="currentColor" />
+-    </svg>
+-  );
+-}
++// Calmer's mark, wherever T3 Code draws its own.
++export { CalmerMark as T3Wordmark } from "../calmer/CalmerIcon";
 diff --git a/apps/web/src/components/WorkspacePageContainer.tsx b/apps/web/src/components/WorkspacePageContainer.tsx
 index acfb38e6..e890d86f 100644
 --- a/apps/web/src/components/WorkspacePageContainer.tsx
@@ -1179,6 +1258,28 @@ index 6aae9f3f..d875a26c 100644
                  onError={() => {
                    setFailedImageSrc(item.src);
                    setEditing(false);
+diff --git a/apps/web/src/components/chat/McpAppFrame.tsx b/apps/web/src/components/chat/McpAppFrame.tsx
+index 30dfc1be..ea5a36fa 100644
+--- a/apps/web/src/components/chat/McpAppFrame.tsx
++++ b/apps/web/src/components/chat/McpAppFrame.tsx
+@@ -29,7 +29,7 @@ import { flushSync } from "react-dom";
+ 
+ import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
+ import { useOpenLink } from "~/browser/useOpenLink";
+-import { APP_BASE_NAME, APP_VERSION } from "~/branding";
++import { APP_VERSION } from "~/branding";
+ import { isConfirmDialogActive, requestConfirmDialog } from "~/confirmDialog";
+ import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
+ import { useStableCallback } from "~/hooks/useStableCallback";
+@@ -490,7 +490,7 @@ export function McpAppFrame(props: {
+     return (
+       <p className="rounded-lg border border-border px-3 py-2 text-muted-foreground text-xs">
+         <T>
+-          The <Var>{app.server}</Var> app needs a newer <Var>{APP_BASE_NAME}</Var> server on this
++          The <Var>{app.server}</Var> app needs a newer T3 Code server on this
+           environment. Update the server to use it.
+         </T>
+       </p>
 diff --git a/apps/web/src/components/chat/OpenInPicker.tsx b/apps/web/src/components/chat/OpenInPicker.tsx
 index 2b70135b..4156026f 100644
 --- a/apps/web/src/components/chat/OpenInPicker.tsx
@@ -2097,7 +2198,7 @@ index 0c429908..9450f17e 100644
      id: "prompt-font",
      title: msg("Prompt font"),
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index 8999090d..88f6492e 100644
+index 8999090d..ad889af5 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
 @@ -3,7 +3,6 @@ import {
@@ -2119,31 +2220,32 @@ index 8999090d..88f6492e 100644
  import {
    resolveEnvironmentIdentificationPillLabel,
    resolveSidebarStageBackdropVariant,
-@@ -47,6 +44,8 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
+@@ -47,6 +44,9 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
  import { IssueGlyph } from "../issue/issuePresentation";
  import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
  import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
++import { CalmerIcon } from "../../calmer/CalmerIcon";
 +import { type FooterItem, FooterItems } from "../../calmer/FooterItems";
 +import { useUsageItems } from "./SidebarUsageRings";
  import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
  import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
  import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
-@@ -86,7 +85,13 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
+@@ -86,7 +86,13 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
            aria-label={gt`Toggle main sidebar`}
          />
        </div>
 -      <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
-+      {/* The sidebar toggle sits over this row's end; the pill wraps out of sight before reaching it. */}
++      {/* The sidebar toggle sits over this row's end. As the row narrows, the pill wraps out of sight, then the name goes, then the icon. */}
 +      <div
 +        className={cn(
-+          "relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5 md:mr-[calc(var(--workspace-titlebar-control-size)+4px)]",
-+          isElectron && "md:ml-[var(--workspace-controls-left)]",
++          "@container relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5 md:mr-[calc(var(--workspace-titlebar-control-size)+4px)]",
++          isElectron ? "md:ml-[var(--workspace-controls-left)]" : "md:ml-3",
 +        )}
 +      >
          <div className="flex shrink-0 items-center gap-1">
            <SidebarBrand onBackdrop={backdropVariant !== null} />
            {isElectron ? (
-@@ -127,9 +132,14 @@ export function SidebarBrandWidthProbe({
+@@ -127,9 +133,14 @@ export function SidebarBrandWidthProbe({
        className="pointer-events-none invisible fixed top-0 left-0 flex w-max border-r border-transparent pr-3"
        ref={observeWidth}
      >
@@ -2161,7 +2263,7 @@ index 8999090d..88f6492e 100644
        </div>
      </div>
    );
-@@ -184,9 +194,9 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+@@ -184,9 +195,9 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
    const router = useRouter();
    return (
      <Link
@@ -2169,25 +2271,25 @@ index 8999090d..88f6492e 100644
 +      aria-label={gt`Calmer home`}
        className={cn(
 -        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
-+        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset",
++        "relative z-10 hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md px-1 md:@min-[5.5rem]:flex outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset",
          onBackdrop ? "text-white" : "text-foreground",
        )}
        onClick={(event) => {
-@@ -205,44 +215,22 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+@@ -204,45 +215,16 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+ 
  function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
    return (
-     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
 -      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
-+      <svg aria-hidden width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" strokeOpacity="0.82" strokeWidth="1.65" strokeLinecap="round">
-+        <path d="M1 4 Q4 1 8 4 T15 4 M1 9 Q4 6 8 9 T15 9" />
-+      </svg>
-       <span
-         className={cn(
-           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+-      <span
+-        className={cn(
+-          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
 -          onBackdrop ? "text-white/70" : "text-muted-foreground",
-+          onBackdrop ? "text-white/70" : "text-foreground",
-         )}
-       >
+-        )}
+-      >
++    <span className="inline-flex items-center gap-2 text-sm font-medium tracking-tight">
++      <CalmerIcon className="size-5 shrink-0" aria-hidden />
++      <span className={cn("hidden @min-[9rem]:inline", onBackdrop ? "text-white/70" : "text-foreground")}>
          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
 -        {"Code"}
 +        {"Calmer"}
@@ -2223,7 +2325,7 @@ index 8999090d..88f6492e 100644
  const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
    const navigate = useNavigate();
    const navigateToMainApp = useNavigateToMainApp();
-@@ -252,7 +240,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+@@ -252,7 +234,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
      select: (location) => isSidebarUtilityPage(location.pathname),
    });
    const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
@@ -2231,7 +2333,7 @@ index 8999090d..88f6492e 100644
    const pullRequestsSupported = usePullRequestsSupported();
    const issuesSupported = useIssuesSupported();
    const [hiddenEntries] = useHiddenNavigationEntries();
-@@ -284,16 +271,59 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+@@ -284,16 +265,59 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
      void navigate({ to: "/usage" });
    };
  
@@ -2296,7 +2398,7 @@ index 8999090d..88f6492e 100644
    return (
      // Keep room for undo and updates at the minimum sidebar width.
      <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
-@@ -307,59 +337,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+@@ -307,59 +331,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
            </SidebarMenuButton>
          </SidebarMenuItem>
        ) : (
@@ -2804,6 +2906,23 @@ index 851b0f5b..d5cd110e 100644
                variant === "panel" &&
                  "overflow-visible py-2 [--viewport-inline-padding:--spacing(2)]",
              )}
+diff --git a/apps/web/src/components/ui/standalone-page.tsx b/apps/web/src/components/ui/standalone-page.tsx
+index 987c4c09..8a9dc07c 100644
+--- a/apps/web/src/components/ui/standalone-page.tsx
++++ b/apps/web/src/components/ui/standalone-page.tsx
+@@ -23,10 +23,10 @@ export function StandalonePageHeader({
+   return (
+     <>
+       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
+-        <span className="flex items-baseline gap-1.5" role="img" aria-label="T3 Code">
++        <span className="flex items-baseline gap-1.5" role="img" aria-label="Calmer">
+           <T3Wordmark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />
+           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+-          <span className="text-lg font-medium tracking-tight">Code</span>
++          <span className="text-lg font-medium tracking-tight">Calmer</span>
+         </span>
+         {context ? <span className="text-sm">{context}</span> : null}
+       </div>
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
 index 272f08db..cbc7d44b 100644
 --- a/apps/web/src/composer-logic.ts
@@ -2946,7 +3065,7 @@ index 92977d0a..65a59411 100644
  export {
    createVividThemeColors,
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index 94835a36..e7d66d63 100644
+index 94835a36..eed6c8f4 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -127,6 +127,20 @@ function pendingResponsePlugin(): Plugin {
@@ -2970,6 +3089,15 @@ index 94835a36..e7d66d63 100644
  const browserTestProject = {
    extends: true,
    plugins: [pendingResponsePlugin()],
+@@ -395,7 +409,7 @@ function bootstrapTitlePlugin(): Plugin {
+         hostedAppChannel: configuredHostedAppChannel,
+         development,
+       });
+-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
++      const title = formatAppDisplayName({ baseName: "Calmer", stageLabel });
+       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+     },
+   };
 @@ -438,6 +452,7 @@ export default defineConfig(({ command, mode }) => {
      plugins: [
        bootstrapTitlePlugin(),
