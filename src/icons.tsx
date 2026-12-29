@@ -1,0 +1,165 @@
+// Generated from OpenCode's MIT-licensed icon catalog (packages/ui/src/icons/catalog.ts, see licenses/opencode.txt).
+// vite.config.ts resolves "lucide-react" here, so the app draws OpenCode's artwork; icons it lacks stay Lucide's.
+import { createElement, type SVGProps } from "react";
+import type { LucideIcon, LucideProps } from "lucide-react";
+
+export * from "lucide-react";
+
+function icon(viewBox: string, body: string): LucideIcon {
+  function CalmerIcon({
+    size = 24, className, strokeWidth: _strokeWidth, absoluteStrokeWidth: _absolute, color, children: _children, ...props
+  }: LucideProps) {
+    const labelled = Object.keys(props).some((key) => key.startsWith("aria-") || key === "role");
+    return createElement("svg", {
+      xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox, fill: "none", color,
+      ...(labelled ? {} : { "aria-hidden": true }), ...props,
+      className: `lucide cal-icon ${className ?? ""}`, dangerouslySetInnerHTML: { __html: body },
+    } as SVGProps<SVGSVGElement>);
+  }
+  return CalmerIcon as unknown as LucideIcon;
+}
+
+export const ArchiveIcon = icon("0 0 16 16", "<path d=\"M2.5 5.5V13.5H13.5V5.5M2.5 5.5H1.5V2.5H14.5V5.5H13.5M2.5 5.5H13.5M6.5 7.5H9.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { ArchiveIcon as Archive };
+export const ArrowDownIcon = icon("0 0 16 16", "<g transform=\"rotate(180 8 8)\"><path d=\"M8 12.5V3.5M11.5 7L8 3.5L4.5 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ArrowDownIcon as ArrowDown };
+export const ArrowLeftIcon = icon("0 0 16 16", "<g transform=\"rotate(270 8 8)\"><path d=\"M8 12.5V3.5M11.5 7L8 3.5L4.5 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ArrowLeftIcon as ArrowLeft };
+export const ArrowRightIcon = icon("0 0 16 16", "<g transform=\"rotate(90 8 8)\"><path d=\"M8 12.5V3.5M11.5 7L8 3.5L4.5 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ArrowRightIcon as ArrowRight };
+export const ArrowUpIcon = icon("0 0 16 16", "<path d=\"M8 12.5V3.5M11.5 7L8 3.5L4.5 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { ArrowUpIcon as ArrowUp };
+export const ArrowUpRightIcon = icon("0 0 16 16", "<path d=\"M11 9.56V5H6.44M11 5L5 11\" stroke=\"currentColor\"/>");
+export { ArrowUpRightIcon as ArrowUpRight };
+export const BrainIcon = icon("0 0 20 20", "<path d=\"M13.332 8.7487C11.4911 8.7487 9.9987 7.25631 9.9987 5.41536M6.66536 11.2487C8.50631 11.2487 9.9987 12.7411 9.9987 14.582M9.9987 2.78209L9.9987 17.0658M16.004 15.0475C17.1255 14.5876 17.9154 13.4849 17.9154 12.1978C17.9154 11.3363 17.5615 10.5575 16.9913 9.9987C17.5615 9.43991 17.9154 8.66108 17.9154 7.79962C17.9154 6.21199 16.7136 4.90504 15.1702 4.73878C14.7858 3.21216 13.4039 2.08203 11.758 2.08203C11.1171 2.08203 10.5162 2.25337 9.9987 2.55275C9.48117 2.25337 8.88032 2.08203 8.23944 2.08203C6.59353 2.08203 5.21157 3.21216 4.82722 4.73878C3.28377 4.90504 2.08203 6.21199 2.08203 7.79962C2.08203 8.66108 2.43585 9.43991 3.00609 9.9987C2.43585 10.5575 2.08203 11.3363 2.08203 12.1978C2.08203 13.4849 2.87191 14.5876 3.99339 15.0475C4.46688 16.7033 5.9917 17.9154 7.79962 17.9154C8.61335 17.9154 9.36972 17.6698 9.9987 17.2488C10.6277 17.6698 11.384 17.9154 12.1978 17.9154C14.0057 17.9154 15.5305 16.7033 16.004 15.0475Z\" stroke=\"currentColor\"/>");
+export { BrainIcon as Brain };
+export const CalendarClockIcon = icon("0 0 16 16", "<path d=\"M14.5 6.5V3.5H11.5M14.5 6.5V14.5H1.5V6.5M14.5 6.5H1.5M1.5 6.5V3.5H4.5M4.5 3.5V1.5M4.5 3.5H11.5M4.5 3.5V4.5M11.5 3.5V1.5M11.5 3.5V4.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { CalendarClockIcon as CalendarClock };
+export const CalendarIcon = icon("0 0 16 16", "<path d=\"M14.5 6.5V3.5H11.5M14.5 6.5V14.5H1.5V6.5M14.5 6.5H1.5M1.5 6.5V3.5H4.5M4.5 3.5V1.5M4.5 3.5H11.5M4.5 3.5V4.5M11.5 3.5V1.5M11.5 3.5V4.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { CalendarIcon as Calendar };
+export const CheckIcon = icon("0 0 16 16", "<path d=\"M4.5 7.5L7 11.5L11.5 4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { CheckIcon as Check };
+export const ChevronDownIcon = icon("0 0 16 16", "<g transform=\"rotate(180 8 8)\"><path d=\"M4.5 9.5L8 6.5L11.5 9.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ChevronDownIcon as ChevronDown };
+export const ChevronLeftIcon = icon("0 0 16 16", "<g transform=\"rotate(270 8 8)\"><path d=\"M4.5 9.5L8 6.5L11.5 9.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ChevronLeftIcon as ChevronLeft };
+export const ChevronRightIcon = icon("0 0 16 16", "<g transform=\"rotate(90 8 8)\"><path d=\"M4.5 9.5L8 6.5L11.5 9.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g>");
+export { ChevronRightIcon as ChevronRight };
+export const ChevronUpIcon = icon("0 0 16 16", "<g transform=\"rotate(180 8 8)\"><g transform=\"rotate(180 8 8)\"><path d=\"M4.5 9.5L8 6.5L11.5 9.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/></g></g>");
+export { ChevronUpIcon as ChevronUp };
+export const ChevronsUpDownIcon = icon("0 0 16 16", "<path d=\"M5 6L8 3.5L11 6M5 10L8 12.5L11 10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { ChevronsUpDownIcon as ChevronsUpDown };
+export const CircleAlertIcon = icon("0 0 16 16", "<path d=\"M14.5 8C14.5 11.5899 11.5899 14.5 8 14.5C4.41015 14.5 1.5 11.5899 1.5 8C1.5 4.41015 4.41015 1.5 8 1.5C11.5899 1.5 14.5 4.41015 14.5 8Z\" stroke=\"currentColor\"/><path d=\"M8 4.5V8.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M8.87845 11C8.87845 11.4832 8.4867 11.875 8.00345 11.875C7.5202 11.875 7.12845 11.4832 7.12845 11C7.12845 10.5168 7.5202 10.125 8.00345 10.125C8.4867 10.125 8.87845 10.5168 8.87845 11Z\" fill=\"currentColor\"/>");
+export { CircleAlertIcon as CircleAlert, CircleAlertIcon as AlertCircle, CircleAlertIcon as AlertCircleIcon };
+export const CircleCheckIcon = icon("0 0 16 16", "<path d=\"M5 8L7.5 11L11 5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M14.5 8C14.5 11.5899 11.5899 14.5 8 14.5C4.41015 14.5 1.5 11.5899 1.5 8C1.5 4.41015 4.41015 1.5 8 1.5C11.5899 1.5 14.5 4.41015 14.5 8Z\" stroke=\"currentColor\"/>");
+export { CircleCheckIcon as CircleCheck, CircleCheckIcon as CheckCircle2, CircleCheckIcon as CheckCircle2Icon };
+export const ClockIcon = icon("0 0 16 16", "<path d=\"M14.5 8C14.5 11.5899 11.5899 14.5 8 14.5C4.41015 14.5 1.5 11.5899 1.5 8C1.5 4.41015 4.41015 1.5 8 1.5C11.5899 1.5 14.5 4.41015 14.5 8Z\" stroke=\"currentColor\"/><path d=\"M8 4.5V8L10.5 9.75\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { ClockIcon as Clock };
+export const CloudUploadIcon = icon("0 0 20 20", "<path d=\"M12.0833 16.25H15C17.0711 16.25 18.75 14.5711 18.75 12.5C18.75 10.5649 17.2843 8.97217 15.4025 8.77133C15.2 6.13103 12.8586 4.08333 10 4.08333C7.71532 4.08333 5.76101 5.49781 4.96501 7.49881C2.84892 7.90461 1.25 9.76559 1.25 11.6667C1.25 13.9813 3.30203 16.25 5.83333 16.25H7.91667M10 16.25V10.4167M12.0833 11.875L10 9.79167L7.91667 11.875\" stroke=\"currentColor\" stroke-linecap=\"square\"/>");
+export { CloudUploadIcon as CloudUpload };
+export const Code2Icon = icon("0 0 16 16", "<path d=\"M4.5 4.5L1.5 8L4.5 11.5M11.5 4.5L14.5 8L11.5 11.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M6.5 13.5L9.5 2.5\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { Code2Icon as Code2 };
+export const CopyIcon = icon("0 0 16 16", "<path d=\"M9.5 3.5V1.5H1.5V10.5H4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M6.5 14.5V5.5H14.5V14.5H6.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { CopyIcon as Copy };
+export const DownloadIcon = icon("0 0 16 16", "<path d=\"M8 2.5L8 10.5M4.5 7L8 10.5L11.5 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M1.5 10.5V13.5H14.5V10.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { DownloadIcon as Download };
+export const EllipsisIcon = icon("0 0 16 16", "<path d=\"M5 8C5 8.55228 4.55228 9 4 9C3.44772 9 3 8.55228 3 8C3 7.44772 3.44772 7 4 7C4.55228 7 5 7.44772 5 8Z\" fill=\"currentColor\"/><path d=\"M9 8C9 8.55228 8.55228 9 8 9C7.44772 9 7 8.55228 7 8C7 7.44772 7.44772 7 8 7C8.55228 7 9 7.44772 9 8Z\" fill=\"currentColor\"/><path d=\"M13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7C12.5523 7 13 7.44772 13 8Z\" fill=\"currentColor\"/>");
+export { EllipsisIcon as Ellipsis };
+export const ExternalLinkIcon = icon("0 0 16 16", "<path d=\"M5.5 2.5H2.5V13.5H13.5V10.5M8.5 7.5L13.5 2.5M13.5 7.5V2.5H8.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { ExternalLinkIcon as ExternalLink };
+export const EyeIcon = icon("0 0 16 16", "<path d=\"M1.5 8C2.5 6.5 4.5 4 8 4C11.5 4 13.5 6.5 14.5 8C13.5 9.5 11.5 12 8 12C4.5 12 2.5 9.5 1.5 8Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M9.5 8C9.5 8.82843 8.82843 9.5 8 9.5C7.17157 9.5 6.5 8.82843 6.5 8C6.5 7.17157 7.17157 6.5 8 6.5C8.82843 6.5 9.5 7.17157 9.5 8Z\" fill=\"currentColor\"/>");
+export { EyeIcon as Eye };
+export const EyeOffIcon = icon("0 0 16 16", "<path d=\"M8 9.5V11.5M13 7.70453C12.3728 8.24287 11.6002 8.73156 10.6609 9.06269C9.8902 9.33437 9.00721 9.5 8 9.5M8 9.5C6.99279 9.5 6.1098 9.33437 5.33912 9.06269M10.6609 9.06269L11.5 11M5.33912 9.06269L4.5 11M1.5 6C1.86147 6.5422 2.3536 7.14974 3 7.70453C3.62725 8.24287 4.39976 8.73156 5.33912 9.06269M14.5 6C14.1385 6.5422 13.6464 7.14974 13 7.70453M13 7.70453L14.5 9.06269M3 7.70453L1.5 9.06269\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { EyeOffIcon as EyeOff };
+export const FileIcon = icon("0 0 16 16", "<path d=\"M3.5 13.25V2.75C3.5 2.61193 3.61193 2.5 3.75 2.5H8.39645C8.46275 2.5 8.52634 2.52634 8.57322 2.57322L12.4268 6.42678C12.4737 6.47366 12.5 6.53725 12.5 6.60355V13.25C12.5 13.3881 12.3881 13.5 12.25 13.5H3.75C3.61193 13.5 3.5 13.3881 3.5 13.25Z\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { FileIcon as File };
+export const FileDiffIcon = icon("0 0 16 16", "<path d=\"M4.5 6.5H8M8 6.5H11.5M8 6.5V3M8 6.5V10\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M4.5 12.5H11.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { FileDiffIcon as FileDiff };
+export const FlaskConicalIcon = icon("0 0 16 16", "<path d=\"M10.5 2.5V6.5L11.3571 8.5M10.5 2.5H5.5M10.5 2.5H12.5M5.5 2.5V6.5L4.21429 9.5M5.5 2.5H3.5M4.21429 9.5L2.5 13.5H13.5L11.3571 8.5M4.21429 9.5L11.3571 8.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { FlaskConicalIcon as FlaskConical };
+export const FolderIcon = icon("0 0 16 16", "<path d=\"M1.5 13.5V2.5H5.5L8.5 5.5H14.5V13.5H1.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { FolderIcon as Folder };
+export const FolderPlusIcon = icon("0 0 16 16", "<path d=\"M7.5 13.5H1.5V2.5H5.5L8.5 5.5H14.5V6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M9.5 11.5H12.5M12.5 11.5H15.5M12.5 11.5V8.5M12.5 11.5V14.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { FolderPlusIcon as FolderPlus };
+export const GitBranchIcon = icon("0 0 16 16", "<circle cx=\"5\" cy=\"12\" r=\"1.5\" stroke=\"currentColor\"/><path d=\"M5.22983 10.4384V5.43842M6.55305 11.8019H8.83276C9.94392 11.8019 10.8421 10.8962 10.8327 9.78506L10.7966 5.50012\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><circle cx=\"5\" cy=\"4\" r=\"1.5\" stroke=\"currentColor\"/><circle cx=\"11\" cy=\"4\" r=\"1.5\" stroke=\"currentColor\"/>");
+export { GitBranchIcon as GitBranch };
+export const GitForkIcon = icon("0 0 16 16", "<path d=\"M8.39211 13.5L8.39211 8.10506C8.39211 8.03787 8.36505 7.9735 8.31705 7.92648L2.77783 2.50007M6.77783 2.50007L2.77783 2.50007L2.77783 6.50007M13.5002 6.50007L13.5002 2.50007L9.5002 2.50007M13.5002 2.50007L10 6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { GitForkIcon as GitFork };
+export const GlobeIcon = icon("0 0 16 16", "<path d=\"M14.5 8C14.5 11.5899 11.5899 14.5 8 14.5C4.41015 14.5 1.5 11.5899 1.5 8C1.5 4.41015 4.41015 1.5 8 1.5C11.5899 1.5 14.5 4.41015 14.5 8Z\" stroke=\"currentColor\"/><path d=\"M1.5 8H14.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M8 1.5C6.5 3 5.5 5.5 5.5 8C5.5 10.5 6.5 13 8 14.5C9.5 13 10.5 10.5 10.5 8C10.5 5.5 9.5 3 8 1.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { GlobeIcon as Globe };
+export const InfoIcon = icon("0 0 16 16", "<g transform=\"translate(2 2)\"><path d=\"M12 12H0V0H12V12ZM1 1V11H11V1H1ZM6.5791 4.81641V9.37207H5.5791V5.81641H4.46777V4.81641H6.5791ZM6.85645 2.62891V3.62891H5.30078V2.62891H6.85645Z\" fill=\"currentColor\"/></g>");
+export { InfoIcon as Info };
+export const ImageIcon = icon("0 0 20 20", "<path d=\"M16.6665 16.6666L11.6665 11.6666L9.99984 13.3333L6.6665 9.99996L3.08317 13.5833M2.9165 2.91663H17.0832V17.0833H2.9165V2.91663ZM13.3332 7.49996C13.3332 8.30537 12.6803 8.95829 11.8748 8.95829C11.0694 8.95829 10.4165 8.30537 10.4165 7.49996C10.4165 6.69454 11.0694 6.04163 11.8748 6.04163C12.6803 6.04163 13.3332 6.69454 13.3332 7.49996Z\" stroke=\"currentColor\" stroke-linecap=\"square\"/>");
+export { ImageIcon as Image };
+export const KeyboardIcon = icon("0 0 16 16", "<path d=\"M5.5 13.5H10.5V8.5H13.5L8 2.5L2.5 8.5H5.5V13.5Z\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { KeyboardIcon as Keyboard };
+export const KeyRoundIcon = icon("0 0 16 16", "<path d=\"M14.1465 1.14661C14.3418 0.951511 14.6593 0.951401 14.8545 1.14661C15.0491 1.34178 15.0492 1.65853 14.8545 1.85364L13.208 3.50012L15.3545 5.64661C15.5491 5.84178 15.5492 6.15853 15.3545 6.35364C15.1593 6.54879 14.8418 6.54858 14.6465 6.35364L12.5 4.20716L11.208 5.50012L13.3545 7.64661C13.5491 7.84178 13.5492 8.15853 13.3545 8.35364C13.1593 8.54879 12.8418 8.54858 12.6465 8.35364L10.5 6.20716L7.30371 9.40344C7.74133 9.98774 8 10.7139 8 11.5001C7.99991 13.433 6.43294 15.0001 4.5 15.0001C2.56706 15.0001 1.00009 13.433 1 11.5001C1 9.56713 2.567 8.00012 4.5 8.00012C5.28598 8.00012 6.01148 8.259 6.5957 8.69641L14.1465 1.14661ZM4.5 9.00012C3.11929 9.00012 2 10.1194 2 11.5001C2.00009 12.8808 3.11934 14.0001 4.5 14.0001C5.88066 14.0001 6.99991 12.8808 7 11.5001C7 10.1194 5.88071 9.00012 4.5 9.00012Z\" fill-rule=\"evenodd\" clip-rule=\"evenodd\" fill=\"currentColor\"/>");
+export { KeyRoundIcon as KeyRound };
+export const LinkIcon = icon("0 0 20 20", "<path d=\"M2.08334 12.0833L1.72979 11.7298L1.37624 12.0833L1.72979 12.4369L2.08334 12.0833ZM7.91668 17.9167L7.56312 18.2702L7.91668 18.6238L8.27023 18.2702L7.91668 17.9167ZM17.9167 7.91666L18.2702 8.27022L18.6238 7.91666L18.2702 7.56311L17.9167 7.91666ZM12.0833 2.08333L12.4369 1.72977L12.0833 1.37622L11.7298 1.72977L12.0833 2.08333ZM8.39646 5.06311L8.0429 5.41666L8.75001 6.12377L9.10356 5.77021L8.75001 5.41666L8.39646 5.06311ZM5.77023 9.10355L6.12378 8.74999L5.41668 8.04289L5.06312 8.39644L5.41668 8.74999L5.77023 9.10355ZM14.2298 10.8964L13.8762 11.25L14.5833 11.9571L14.9369 11.6035L14.5833 11.25L14.2298 10.8964ZM11.6036 14.9369L11.9571 14.5833L11.25 13.8762L10.8965 14.2298L11.25 14.5833L11.6036 14.9369ZM7.14646 12.1464L6.7929 12.5L7.50001 13.2071L7.85356 12.8535L7.50001 12.5L7.14646 12.1464ZM12.8536 7.85355L13.2071 7.49999L12.5 6.79289L12.1465 7.14644L12.5 7.49999L12.8536 7.85355ZM2.08334 12.0833L1.72979 12.4369L7.56312 18.2702L7.91668 17.9167L8.27023 17.5631L2.4369 11.7298L2.08334 12.0833ZM17.9167 7.91666L18.2702 7.56311L12.4369 1.72977L12.0833 2.08333L11.7298 2.43688L17.5631 8.27022L17.9167 7.91666ZM12.0833 2.08333L11.7298 1.72977L8.39646 5.06311L8.75001 5.41666L9.10356 5.77021L12.4369 2.43688L12.0833 2.08333ZM5.41668 8.74999L5.06312 8.39644L1.72979 11.7298L2.08334 12.0833L2.4369 12.4369L5.77023 9.10355L5.41668 8.74999ZM14.5833 11.25L14.9369 11.6035L18.2702 8.27022L17.9167 7.91666L17.5631 7.56311L14.2298 10.8964L14.5833 11.25ZM7.91668 17.9167L8.27023 18.2702L11.6036 14.9369L11.25 14.5833L10.8965 14.2298L7.56312 17.5631L7.91668 17.9167ZM7.50001 12.5L7.85356 12.8535L12.8536 7.85355L12.5 7.49999L12.1465 7.14644L7.14646 12.1464L7.50001 12.5Z\" fill=\"currentColor\"/>");
+export { LinkIcon as Link };
+export const ListFilterIcon = icon("0 0 16 16", "<path d=\"M2.5 1.5L2.5 4.5L6.5 8.5V12.5L9.5 14.5V8.5L13.5 4.5V1.5H2.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { ListFilterIcon as ListFilter };
+export const ListTreeIcon = icon("0 0 16 16", "<path d=\"M2.5 1.5V12.2484H6.75M2.5 4.74838H6.75\" stroke=\"currentColor\"/><rect x=\"8.5\" y=\"3.2168\" width=\"6\" height=\"3\" fill=\"none\" stroke=\"currentColor\"/><rect x=\"8.5\" y=\"10.75\" width=\"6\" height=\"3\" fill=\"none\" stroke=\"currentColor\"/>");
+export { ListTreeIcon as ListTree };
+export const LockIcon = icon("0 0 16 16", "<path d=\"M2.5 14.5V7.5H13.5V14.5H2.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M5.5 7.5V4C5.5 2.61929 6.61929 1.5 8 1.5C9.38071 1.5 10.5 2.61929 10.5 4V7.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M7.5 10.5C7.5 10.2239 7.72386 10 8 10C8.27614 10 8.5 10.2239 8.5 10.5V12.5C8.5 12.7761 8.27614 13 8 13C7.72386 13 7.5 12.7761 7.5 12.5V10.5Z\" fill=\"currentColor\"/>");
+export { LockIcon as Lock };
+export const Maximize2Icon = icon("0 0 16 16", "<path d=\"M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10\" stroke=\"currentColor\" stroke-linecap=\"square\"/>");
+export { Maximize2Icon as Maximize2 };
+export const MessageSquareIcon = icon("0 0 16 16", "<path d=\"M1.5 2.5V10.5H5.5L8 13.5L10.5 10.5H14.5V2.5H1.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { MessageSquareIcon as MessageSquare };
+export const Minimize2Icon = icon("0 0 16 16", "<path d=\"M5.5 2.5L8 5L10.5 2.5M5.5 13.5L8 11L10.5 13.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M2.5 8H13.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { Minimize2Icon as Minimize2 };
+export const MinusIcon = icon("0 0 16 16", "<path d=\"M2.5 8H13.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { MinusIcon as Minus };
+export const MonitorIcon = icon("0 0 16 16", "<path d=\"M4.5 14.5H11.5\" stroke-linecap=\"round\" stroke=\"currentColor\"/><path d=\"M8 12V14\" stroke-linecap=\"square\" stroke=\"currentColor\"/><path d=\"M1.5 11.5V2.5H14.5V11.5H1.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { MonitorIcon as Monitor };
+export const PanelBottomIcon = icon("0 0 20 20", "<path d=\"M2.91699 17.0832L2.41699 17.0832L2.41699 17.5832L2.91699 17.5832L2.91699 17.0832ZM2.91699 2.91653L2.91699 2.41653L2.41699 2.41653L2.41699 2.91653L2.91699 2.91653ZM17.0837 2.91653L17.5837 2.91653L17.5837 2.41653L17.0837 2.41653L17.0837 2.91653ZM17.0837 17.0832L17.5837 17.0832L17.5837 17.5832L17.0837 17.5832L17.0837 17.0832ZM17.0837 12.5827L17.5837 12.5827L17.5837 11.5827L17.0837 11.5827L17.0837 12.0827L17.0837 12.5827ZM2.91699 11.5827L2.41699 11.5827L2.41699 12.5827L2.91699 12.5827L2.91699 12.0827L2.91699 11.5827ZM2.91699 17.0832L3.41699 17.0832L3.41699 2.91653L2.91699 2.91653L2.41699 2.91653L2.41699 17.0832L2.91699 17.0832ZM2.91699 2.91653L2.91699 3.41653L17.0837 3.41653L17.0837 2.91653L17.0837 2.41653L2.91699 2.41653L2.91699 2.91653ZM17.0837 2.91653L16.5837 2.91653L16.5837 17.0832L17.0837 17.0832L17.5837 17.0832L17.5837 2.91653L17.0837 2.91653ZM17.0837 17.0832L17.0837 16.5832L2.91699 16.5832L2.91699 17.0832L2.91699 17.5832L17.0837 17.5832L17.0837 17.0832ZM17.0837 12.0827L17.0837 11.5827L2.91699 11.5827L2.91699 12.0827L2.91699 12.5827L17.0837 12.5827L17.0837 12.0827Z\" fill=\"currentColor\"/>");
+export { PanelBottomIcon as PanelBottom };
+export const PanelLeftIcon = icon("0 0 20 20", "<path d=\"M7.86667 2H5.2H2V18H5.2H7.86667M7.86667 2H18V18H7.86667M7.86667 2V18\" stroke=\"currentColor\"/>");
+export { PanelLeftIcon as PanelLeft };
+export const PanelLeftCloseIcon = icon("0 0 20 20", "<path d=\"M2 2V18H5.2H7.86667V2H5.2H2Z\" fill=\"currentColor\" fill-opacity=\"0.1\"/>\n<path d=\"M7.86667 2H5.2H2V18H5.2H7.86667M7.86667 2H18V18H7.86667M7.86667 2V18\" stroke=\"currentColor\"/>");
+export { PanelLeftCloseIcon as PanelLeftClose };
+export const PanelRightIcon = icon("0 0 20 20", "<g transform=\"matrix(-1 0 0 1 20 0)\"><path d=\"M2.91675 2.91699L2.91675 2.41699L2.41675 2.41699L2.41675 2.91699L2.91675 2.91699ZM17.0834 2.91699L17.5834 2.91699L17.5834 2.41699L17.0834 2.41699L17.0834 2.91699ZM17.0834 17.0837L17.0834 17.5837L17.5834 17.5837L17.5834 17.0837L17.0834 17.0837ZM2.91675 17.0837L2.41675 17.0837L2.41675 17.5837L2.91675 17.5837L2.91675 17.0837ZM7.41674 17.0837L7.41674 17.5837L8.41674 17.5837L8.41674 17.0837L7.91674 17.0837L7.41674 17.0837ZM8.41674 2.91699L8.41674 2.41699L7.41674 2.41699L7.41674 2.91699L7.91674 2.91699L8.41674 2.91699ZM2.91675 2.91699L2.91675 3.41699L17.0834 3.41699L17.0834 2.91699L17.0834 2.41699L2.91675 2.41699L2.91675 2.91699ZM17.0834 2.91699L16.5834 2.91699L16.5834 17.0837L17.0834 17.0837L17.5834 17.0837L17.5834 2.91699L17.0834 2.91699ZM17.0834 17.0837L17.0834 16.5837L2.91675 16.5837L2.91675 17.0837L2.91675 17.5837L17.0834 17.5837L17.0834 17.0837ZM2.91675 17.0837L3.41675 17.0837L3.41675 2.91699L2.91675 2.91699L2.41675 2.91699L2.41675 17.0837L2.91675 17.0837ZM7.91674 17.0837L8.41674 17.0837L8.41674 2.91699L7.91674 2.91699L7.41674 2.91699L7.41674 17.0837L7.91674 17.0837Z\" fill=\"currentColor\"/></g>");
+export { PanelRightIcon as PanelRight };
+export const PaperclipIcon = icon("0 0 16 16", "<path d=\"M13.5 7.5L7.20711 13.7929C6.81658 14.1834 6.18342 14.1834 5.79289 13.7929L2.70711 10.7071C2.31658 10.3166 2.31658 9.68342 2.70711 9.29289L9.79289 2.20711C10.1834 1.81658 10.8166 1.81658 11.2071 2.20711L12.7929 3.79289C13.1834 4.18342 13.1834 4.81658 12.7929 5.20711L6.5 11.5L5 10L10.5 4.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { PaperclipIcon as Paperclip };
+export const PencilIcon = icon("0 0 16 16", "<path d=\"M8.5 2.5H2.5V13.5H13.5V7.5M7.5 8.5V6.5L12.5 1.5L14.5 3.5L9.5 8.5H7.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { PencilIcon as Pencil };
+export const PinIcon = icon("0 0 16 16", "<path d=\"M9.5 2.5L13.5 6.5M10.5 3.5L7.5 6.5H5.5L9.5 10.5V8.5L12.5 5.5M7.5 8.5L2.5 13.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { PinIcon as Pin };
+export const PlusIcon = icon("0 0 16 16", "<path d=\"M8 2.5V8M8 8V13.5M8 8H2.5M8 8H13.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { PlusIcon as Plus };
+export const PuzzleIcon = icon("0 0 16 16", "<path d=\"M1.5 4.5H4.5V3.5a2 2 0 0 1 4 0V4.5H11.5V7.5H12.5a2 2 0 0 1 0 4H11.5V14.5H8.5V13.5a2 2 0 0 0-4 0V14.5H1.5V11.5H2.5a2 2 0 0 0 0-4H1.5Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { PuzzleIcon as Puzzle };
+export const QuoteIcon = icon("0 0 16 16", "<path d=\"M9.5 8.49927C10.8333 8.49927 12.1667 8.49927 13.5 8.49927C13.5 9.74927 13.5 11.2493 13.5 12.4993C12.1667 12.4993 10.8333 12.4993 9.5 12.4993V7C9.5 5 10.5 3.5 13 3.5001\" stroke=\"currentColor\"/><path d=\"M2.5 8.49927C3.83333 8.49927 5.16667 8.49927 6.5 8.49927C6.5 9.74927 6.5 11.2493 6.5 12.4993C5.16667 12.4993 3.83333 12.4993 2.5 12.4993V7C2.5 5 3.5 3.5 6 3.5001\" stroke=\"currentColor\"/>");
+export { QuoteIcon as Quote };
+export const RepeatIcon = icon("0 0 16 16", "<path d=\"M3.5 11.5H13.5C14.0523 11.5 14.5 11.0523 14.5 10.5V6.5M6 14L3.5 11.5L6 9M12.5 4.5L2.5 4.5C1.94771 4.5 1.5 4.94771 1.5 5.5V9.5M10 2L12.5 4.5L10 7\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+export { RepeatIcon as Repeat };
+export const RotateCcwIcon = icon("0 0 16 16", "<path d=\"M2.5 6.5H12.5C13.0523 6.5 13.5 6.94772 13.5 7.5V10.5C13.5 11.0523 13.0523 11.5 12.5 11.5H8.5M5.5 9.5L2.5 6.5L5.5 3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { RotateCcwIcon as RotateCcw };
+export const RotateCwIcon = icon("0 0 16 16", "<path d=\"M14.1992 8C14.1992 9.18669 13.8473 10.3467 13.188 11.3334C12.5288 12.3201 11.5917 13.0892 10.4953 13.5433C9.39897 13.9974 8.19257 14.1162 7.02868 13.8847C5.86479 13.6532 4.7957 13.0818 3.95658 12.2426C3.11747 11.4035 2.54602 10.3344 2.31451 9.17054C2.083 8.00666 2.20182 6.80026 2.65594 5.7039C3.11007 4.60754 3.87911 3.67047 4.8658 3.01118C5.85249 2.35189 7.01253 2 8.19922 2C9.87922 2 11.4859 2.66667 12.6926 3.82667L14.1992 5.33333M10.866 5.33333L14.1992 5.33333L14.1993 2\" stroke=\"currentColor\" stroke-linecap=\"square\" stroke-linejoin=\"round\"/>");
+export { RotateCwIcon as RotateCw };
+export const SearchIcon = icon("0 0 16 16", "<path d=\"M11.5 7C11.5 9.48528 9.48528 11.5 7 11.5C4.51472 11.5 2.5 9.48528 2.5 7C2.5 4.51472 4.51472 2.5 7 2.5C9.48528 2.5 11.5 4.51472 11.5 7Z\" stroke=\"currentColor\"/><path d=\"M13.5 13.5L10.5 10.5\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { SearchIcon as Search };
+export const ServerIcon = icon("0 0 16 16", "<path d=\"M1.5 10.5V14.5H14.5V10.5M1.5 10.5H14.5M14.5 10.5V6.5L11.5 1.5H4.5L1.5 6.5V10.5M1.5 6.5H14.5\" stroke-linecap=\"square\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M12.5 12.5H11.5M12.5 8.5H11.5\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { ServerIcon as Server };
+export const SettingsIcon = icon("0 0 16 16", "<path d=\"M1.5 11V5L8 1L14.5 5V11L8 15L1.5 11Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M10.5 8C10.5 9.38071 9.38071 10.5 8 10.5C6.61929 10.5 5.5 9.38071 5.5 8C5.5 6.61929 6.61929 5.5 8 5.5C9.38071 5.5 10.5 6.61929 10.5 8Z\" stroke=\"currentColor\"/>");
+export { SettingsIcon as Settings };
+export const ShareIcon = icon("0 0 20 20", "<path d=\"M10.0013 12.0846L10.0013 3.33464M13.7513 6.66797L10.0013 2.91797L6.2513 6.66797M17.0846 10.418V17.0846H2.91797V10.418\" stroke=\"currentColor\" stroke-linecap=\"square\"/>");
+export { ShareIcon as Share };
+export const SlidersHorizontalIcon = icon("0 0 16 16", "<path d=\"M7.5 11.5C7.5 12.6046 6.60457 13.5 5.5 13.5C4.39543 13.5 3.5 12.6046 3.5 11.5C3.5 10.3954 4.39543 9.5 5.5 9.5C6.60457 9.5 7.5 10.3954 7.5 11.5Z\" stroke=\"currentColor\"/><path d=\"M12.5 4.5C12.5 5.60457 11.6046 6.5 10.5 6.5C9.39543 6.5 8.5 5.60457 8.5 4.5C8.5 3.39543 9.39543 2.5 10.5 2.5C11.6046 2.5 12.5 3.39543 12.5 4.5Z\" stroke=\"currentColor\"/><path d=\"M8.0498 4C8.01702 4.16154 8 4.32878 8 4.5C8 4.67122 8.01702 4.83846 8.0498 5H1.5C1.22386 5 1 4.77614 1 4.5C1 4.22386 1.22386 4 1.5 4H8.0498ZM14.5 4C14.7761 4 15 4.22386 15 4.5C15 4.77614 14.7761 5 14.5 5H12.9502C12.983 4.83846 13 4.67122 13 4.5C13 4.32878 12.983 4.16154 12.9502 4H14.5Z\" fill=\"currentColor\"/><path d=\"M3.0498 11C3.01702 11.1615 3 11.3288 3 11.5C3 11.6712 3.01702 11.8385 3.0498 12H1.5C1.22386 12 1 11.7761 1 11.5C1 11.2239 1.22386 11 1.5 11H3.0498ZM14.5 11C14.7761 11 15 11.2239 15 11.5C15 11.7761 14.7761 12 14.5 12H7.9502C7.98298 11.8385 8 11.6712 8 11.5C8 11.3288 7.98298 11.1615 7.9502 11H14.5Z\" fill=\"currentColor\"/>");
+export { SlidersHorizontalIcon as SlidersHorizontal };
+export const SquarePenIcon = icon("0 0 20 20", "<path d=\"M12 2H2V18H18V8M6 11.3818V14H8.61818L18 4.61818L15.3818 2L6 11.3818Z\" stroke=\"currentColor\"/>");
+export { SquarePenIcon as SquarePen };
+export const StarIcon = icon("0 0 16 16", "<path d=\"M8 1.75L9.9 5.64L14.18 6.26L11.09 9.27L11.82 13.52L8 11.51L4.18 13.52L4.91 9.27L1.82 6.26L6.1 5.64L8 1.75Z\" stroke=\"currentColor\" stroke-linejoin=\"round\"/>");
+export { StarIcon as Star };
+export const TerminalIcon = icon("0 0 16 16", "<path d=\"M4.5 11.5L7.5 8.5L4.5 5.5M11.5 11.5H8.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/><path d=\"M1.5 14.25V1.75C1.5 1.61193 1.61193 1.5 1.75 1.5H14.25C14.3881 1.5 14.5 1.61193 14.5 1.75V14.25C14.5 14.3881 14.3881 14.5 14.25 14.5H1.75C1.61193 14.5 1.5 14.3881 1.5 14.25Z\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { TerminalIcon as Terminal };
+export const Trash2Icon = icon("0 0 16 16", "<path d=\"M5.5 4.5H2.5L4 14.5H12L13.5 4.5H10.5M5.5 4.5V1.5H10.5V4.5M5.5 4.5H10.5M6.5 11.5L6 7M9.5 11.5L10 7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { Trash2Icon as Trash2 };
+export const TriangleAlertIcon = icon("0 0 20 20", "<path d=\"M10 7.91667V11.6667M10 13.7417V13.75M10 2.5L1.875 16.25H18.125L10 2.5Z\" stroke=\"currentColor\" stroke-linecap=\"square\"/>");
+export { TriangleAlertIcon as TriangleAlert, TriangleAlertIcon as AlertTriangle, TriangleAlertIcon as AlertTriangleIcon };
+export const XIcon = icon("0 0 16 16", "<path d=\"M4.5 11.5L8 8M8 8L11.5 4.5M8 8L4.5 4.5M8 8L11.5 11.5\" stroke-linecap=\"round\" stroke=\"currentColor\"/>");
+export { XIcon as X };
+export const ZapIcon = icon("0 0 16 16", "<path d=\"M9 1.5L3.5 9H7.5L7 14.5L12.5 7H8.5L9 1.5Z\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>");
+export { ZapIcon as Zap };

@@ -7,16 +7,14 @@ import {
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
 import { formatResetsIn } from "@t3tools/shared/usageLimitsCopy";
-import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
-import { memo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { environmentPresentations } from "../../state/presentation";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ClaudeAI, OpenAI } from "../Icons";
 import { providerClients } from "../settings/providerDriverMeta";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
+import type { FooterItem } from "../../calmer/FooterItems";
 
 // Lucide's own grid and circle (24 units, r=10, stroke 2), drawn at the footer's icon size, so
 // the ring matches the circle icon beside it exactly.
@@ -68,7 +66,7 @@ function summarize(pool: LimitPool): UsageSummary | null {
 }
 
 /** Providers with a session or weekly limit, recomputed live; `now` ticks once a minute. */
-export function useSidebarUsage(): {
+function useSidebarUsage(): {
   readonly summaries: readonly UsageSummary[];
   readonly now: number;
 } {
@@ -177,66 +175,33 @@ function ProviderMark({ summary }: { readonly summary: UsageSummary }) {
   }
 }
 
-const UsageRing = memo(function UsageRing({
-  summary,
-  now,
-  onOpen,
-}: {
-  readonly summary: UsageSummary;
-  readonly now: number;
-  readonly onOpen: () => void;
-}) {
+/** ChatGPT-style meter: the top half is the session window, the bottom half the weekly one. */
+export function useUsageItems(onClick: () => void): FooterItem[] {
   const gt = useGT();
-  const { session, weekly } = summary;
-  return (
-    <SharedTooltipTrigger
-      side="top"
-      label={
+  const { summaries, now } = useSidebarUsage();
+  return summaries.map((summary, index) => {
+    const { session, weekly } = summary;
+    const tightest = Math.min(session?.remainingPercent ?? 100, weekly?.remainingPercent ?? 100);
+    return {
+      key: `usage:${summary.driver}`,
+      label: gt`${{ provider: summary.label }} usage`,
+      detail: gt`${{ remaining: Math.round(tightest) }}% left`,
+      yields: index,
+      onClick,
+      icon: (
+        <svg aria-hidden viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-4">
+          <Half d={TOP} remaining={session ? session.remainingPercent : null} />
+          <Half d={BOTTOM} remaining={weekly ? weekly.remainingPercent : null} />
+          <ProviderMark summary={summary} />
+        </svg>
+      ),
+      tooltip: (
         <div className="flex flex-col gap-0.5 text-left">
           <div className="font-medium">{summary.label}</div>
           <Row name={gt`Session`} window={session} now={now} />
           <Row name={gt`Weekly`} window={weekly} now={now} />
         </div>
-      }
-      render={
-        <SidebarMenuButton
-          aria-label={gt`${{ provider: summary.label }} usage`}
-          onClick={onOpen}
-          size="icon"
-        />
-      }
-    >
-      <svg aria-hidden viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-4">
-        <Half d={TOP} remaining={session ? session.remainingPercent : null} />
-        <Half d={BOTTOM} remaining={weekly ? weekly.remainingPercent : null} />
-        <ProviderMark summary={summary} />
-      </svg>
-    </SharedTooltipTrigger>
-  );
-});
-
-/** ChatGPT-style meters: the top half is the session window, the bottom half the weekly one. */
-export const SidebarUsageRings = memo(function SidebarUsageRings({
-  summaries,
-  now,
-}: {
-  readonly summaries: readonly UsageSummary[];
-  readonly now: number;
-}) {
-  const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebarMobile();
-  if (summaries.length === 0) return null;
-  const openUsage = () => {
-    if (isMobile) setOpenMobile(false);
-    void navigate({ to: "/usage" });
-  };
-  return (
-    <>
-      {summaries.map((summary) => (
-        <SidebarMenuItem key={summary.driver} className="min-w-0 *:max-w-full">
-          <UsageRing summary={summary} now={now} onOpen={openUsage} />
-        </SidebarMenuItem>
-      ))}
-    </>
-  );
-});
+      ),
+    };
+  });
+}

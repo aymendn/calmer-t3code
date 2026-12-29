@@ -37,9 +37,9 @@ export function Status({
     const inner = innerRef.current;
     if (!frame || !inner || !visible) return;
     const sync = () => {
-      const rect = inner.getBoundingClientRect();
-      if (rect.width > 0) frame.style.width = `${Math.ceil(rect.width)}px`;
-      if (rect.height > 0) frame.style.height = `${Math.ceil(rect.height)}px`;
+      // Layout size: client rects shrink with the frame's own entrance scale.
+      if (inner.offsetWidth > 0) frame.style.width = `${inner.offsetWidth + 1}px`;
+      if (inner.offsetHeight > 0) frame.style.height = `${inner.offsetHeight}px`;
     };
     sync();
     const observer = new ResizeObserver(sync);

@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChartNoAxesColumn, Check, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
 
@@ -36,7 +36,9 @@ export function Profiles({ projects, selection, apply, threads }: Props) {
   const active = profiles.findIndex(
     (p) => p.keys.length === selection.length && p.keys.every((k) => selection.includes(k)),
   );
-  const label = profiles[active]?.name ?? (selection.length ? "Custom filter" : "All projects");
+  const label = profiles[active]?.name ?? (selection.length
+    ? projects.filter((p) => selection.includes(p.projectKey)).map((p) => p.displayName).join(", ")
+    : "All projects");
 
   function edit(index: number) {
     setEditing(index);
@@ -71,11 +73,6 @@ export function Profiles({ projects, selection, apply, threads }: Props) {
         }}
       >
         <PopoverTrigger className="cal-switch" aria-label={`Switch profile, ${label}`}>
-          {selection.length > 0 ? (
-            <span className="cal-switch-dot" aria-hidden />
-          ) : (
-            <Layers size={15} strokeWidth={1.6} />
-          )}
           <span key={label}>{label}</span>
           <ChevronDown size={13} strokeWidth={1.6} />
         </PopoverTrigger>

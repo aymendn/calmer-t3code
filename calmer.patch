@@ -44,6 +44,40 @@ index fbf05f4c..419b6652 100644
            const systemMode = prefersDark ? "dark" : "light";
            const storedAppearanceMode = window.localStorage.getItem(
              THEME_APPEARANCE_MODE_STORAGE_KEY,
+diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
+index cca358d5..671c39a9 100644
+--- a/apps/web/src/appearanceFonts.ts
++++ b/apps/web/src/appearanceFonts.ts
+@@ -11,6 +11,9 @@ import {
+ } from "@t3tools/contracts/settings";
+ 
+ export const DEFAULT_SANS_FONT_STACK =
++  '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
++
++const DEFAULT_CONTENT_FONT_STACK =
+   '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
+ 
+ // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
+@@ -76,8 +79,9 @@ export function applyAppearanceFontVariables(
+ ): void {
+   const families: ReadonlyArray<readonly [variable: string, custom: string, fallback: string]> = [
+     ["--font-sans", preferences.sans, DEFAULT_SANS_FONT_STACK],
++    ["--font-content", preferences.sans, DEFAULT_CONTENT_FONT_STACK],
+     ["--font-mono", preferences.code, DEFAULT_CODE_FONT_STACK],
+-    ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
++    ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-content)"],
+   ];
+   for (const [variable, custom, fallback] of families) {
+     const list = cssFontFamilies(custom);
+@@ -89,7 +93,7 @@ export function applyAppearanceFontVariables(
+   }
+ 
+   const markerWidth = probeWidth(
+-    appearanceFontStack(preferences.sans, DEFAULT_SANS_FONT_STACK),
++    appearanceFontStack(preferences.sans, DEFAULT_CONTENT_FONT_STACK),
+     LIST_MARKER_PROBE_TEXT,
+   );
+   if (markerWidth === null) {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
 index b36873a6..9cb1aadf 100644
 --- a/apps/web/src/components/ChatView.tsx
@@ -137,9 +171,18 @@ index f9217bca..829d30c6 100644
                entering.set(node, { animation, travel });
                animation.addEventListener(
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index b4ca6304..3c37cf8d 100644
+index b4ca6304..a0701983 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
+@@ -81,7 +81,7 @@ import {
+ } from "@t3tools/client-runtime/environment";
+ import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
+ 
+-import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
++import { ChevronDownIcon, PlusIcon } from "lucide-react";
+ import {
+   memo,
+   useEffect,
 @@ -276,6 +276,7 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
  import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
  import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -148,6 +191,15 @@ index b4ca6304..3c37cf8d 100644
  import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
  import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
  import {
+@@ -418,7 +419,7 @@ const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
+ const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
+ 
+ const REVEAL_ROW_CLASS_NAME =
+-  "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
++  "flex h-8.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
+ const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
+ const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
+ const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 @@ -1359,7 +1360,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const stayOnRouteThread = (threadKey: string) =>
      setDepartingThreadKey((current) => (current === threadKey ? null : current));
@@ -162,15 +214,93 @@ index b4ca6304..3c37cf8d 100644
    const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
    const searchEnvironmentLabels =
      environmentLabelById.size > 1
-@@ -3814,6 +3820,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-               if (showRecentSearches) clearSearchHighlight();
-             }}
-           >
+@@ -3850,34 +3856,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+               searchHighlight={searchHighlight}
+               onClearSearch={clearThreadSearch}
+             />
+-            {scopedProjectGroups.length > 0 && !showEmptyState ? (
+-              <div className="mt-1 flex px-2">
+-                <SharedTooltipTrigger
+-                  label={<T>Show all projects</T>}
+-                  render={
+-                    <Button
+-                      variant="outline"
+-                      size="xs"
+-                      className="max-w-full"
+-                      onClick={(event) => {
+-                        setProjectScopeKeys([]);
+-                        // Clearing unmounts this button; keyboard clicks (detail 0) keep focus in the header.
+-                        if (event.detail === 0) projectScopeTriggerRef.current?.focus();
+-                      }}
+-                    />
+-                  }
+-                >
+-                  <span className="sr-only">
+-                    <T>Show all projects</T>
+-                  </span>
+-                  <ListFilterIcon aria-hidden />
+-                  <span className="truncate" dir="auto">
+-                    {scopedProjectGroups.map((project) => project.displayName).join(", ")}
+-                  </span>
+-                  <XIcon aria-hidden />
+-                </SharedTooltipTrigger>
+-              </div>
+-            ) : null}
 +            <Profiles projects={scopeGroups} selection={projectScopeKeys}
 +              apply={setProjectScopeKeys} threads={threads} />
-             <SidebarThreadHeader
-               hasProjects={projects.length > 0 || excludedIds.length > 0}
-               projectScope={
+           </SidebarGroup>
+         }
+       >
+diff --git a/apps/web/src/components/WorkspacePageContainer.tsx b/apps/web/src/components/WorkspacePageContainer.tsx
+index acfb38e6..e890d86f 100644
+--- a/apps/web/src/components/WorkspacePageContainer.tsx
++++ b/apps/web/src/components/WorkspacePageContainer.tsx
+@@ -17,6 +17,7 @@ export function WorkspacePageContainer({
+ }: ComponentPropsWithoutRef<"div"> & { readonly width?: WorkspacePageWidth }) {
+   return (
+     <div
++      data-workspace-page
+       className={cn(
+         "mx-auto flex w-full flex-col gap-6 px-5 pt-6 pb-12 sm:px-6",
+         WIDTH_CLASS[width],
+diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
+index 2e9d2f6a..fcf7774e 100644
+--- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
++++ b/apps/web/src/components/chat/DraftHeroHeadline.tsx
+@@ -248,7 +248,7 @@ export function DraftHeroHeadline({
+   }
+ 
+   return (
+-    <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
++    <div className="cal-hero mx-auto flex w-full max-w-5xl flex-col items-center">
+       {hasResolvedProject && !isScratchDraft ? (
+         <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
+           {projectSelector}
+diff --git a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx b/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
+index cfd5ec22..b5f58c36 100644
+--- a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
++++ b/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
+@@ -2363,6 +2363,7 @@ export function PullRequestDetailPanel({
+         className="border-b border-border/60"
+       />
+       <div
++        data-cal-views
+         className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+         onScrollCapture={(event) => {
+           const scroller = scrollerByTab.current[tab];
+diff --git a/apps/web/src/components/settings/SettingsBreadcrumb.tsx b/apps/web/src/components/settings/SettingsBreadcrumb.tsx
+index 19799770..2604c53c 100644
+--- a/apps/web/src/components/settings/SettingsBreadcrumb.tsx
++++ b/apps/web/src/components/settings/SettingsBreadcrumb.tsx
+@@ -33,7 +33,7 @@ export function SettingsBreadcrumb({ pathname }: { pathname: string }) {
+           <WorkspaceBreadcrumbSeparator />
+         </>
+       ) : null}
+-      <WorkspaceBreadcrumbItem current className="truncate">
++      <WorkspaceBreadcrumbItem key={pathname} current className="cal-title-swap truncate">
+         {m(sectionLabel ?? SETTINGS_LABEL)}
+       </WorkspaceBreadcrumbItem>
+     </WorkspaceBreadcrumb>
 diff --git a/apps/web/src/components/settings/ThemeSettings.tsx b/apps/web/src/components/settings/ThemeSettings.tsx
 index 192817c0..44f7f29b 100644
 --- a/apps/web/src/components/settings/ThemeSettings.tsx
@@ -192,7 +322,7 @@ index 192817c0..44f7f29b 100644
    GROVE_THEME,
    OCEAN_THEME,
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index 8999090d..2267ea4c 100644
+index 8999090d..b383cdce 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
 @@ -25,7 +25,6 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
@@ -203,24 +333,61 @@ index 8999090d..2267ea4c 100644
  import {
    resolveEnvironmentIdentificationPillLabel,
    resolveSidebarStageBackdropVariant,
-@@ -47,6 +46,7 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
+@@ -47,6 +46,8 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
  import { IssueGlyph } from "../issue/issuePresentation";
  import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
  import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
-+import { SidebarUsageRings, useSidebarUsage } from "./SidebarUsageRings";
++import { type FooterItem, FooterItems } from "../../calmer/FooterItems";
++import { useUsageItems } from "./SidebarUsageRings";
  import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
  import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
  import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
-@@ -184,7 +184,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+@@ -86,7 +87,13 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
+           aria-label={gt`Toggle main sidebar`}
+         />
+       </div>
+-      <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
++      {/* The sidebar toggle sits over this row's end; the pill wraps out of sight before reaching it. */}
++      <div
++        className={cn(
++          "relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5 md:mr-[calc(var(--workspace-titlebar-control-size)+4px)]",
++          isElectron && "md:ml-[var(--workspace-controls-left)]",
++        )}
++      >
+         <div className="flex shrink-0 items-center gap-1">
+           <SidebarBrand onBackdrop={backdropVariant !== null} />
+           {isElectron ? (
+@@ -127,9 +134,14 @@ export function SidebarBrandWidthProbe({
+       className="pointer-events-none invisible fixed top-0 left-0 flex w-max border-r border-transparent pr-3"
+       ref={observeWidth}
+     >
+-      <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
+-        <SidebarBrandMark onBackdrop={false} />
+-        {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
++      <div className="ml-[var(--workspace-controls-left)]">
++        <div
++          className={
++            isElectron
++              ? "w-[calc(3*var(--workspace-titlebar-control-size)+0.75rem)]"
++              : "w-[var(--workspace-titlebar-control-size)]"
++          }
++        />
+       </div>
+     </div>
+   );
+@@ -184,9 +196,9 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
    const router = useRouter();
    return (
      <Link
 -      aria-label={gt`T3 Code home`}
 +      aria-label={gt`Calmer home`}
        className={cn(
-         "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
+-        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
++        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset",
          onBackdrop ? "text-white" : "text-foreground",
-@@ -205,15 +205,17 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+       )}
+       onClick={(event) => {
+@@ -205,44 +217,22 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
  function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
    return (
      <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
@@ -241,24 +408,346 @@ index 8999090d..2267ea4c 100644
        </span>
      </span>
    );
-@@ -256,6 +258,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
-   const pullRequestsSupported = usePullRequestsSupported();
-   const issuesSupported = useIssuesSupported();
-   const [hiddenEntries] = useHiddenNavigationEntries();
-+  const usage = useSidebarUsage();
-   const closeMobileSidebar = () => {
-     if (isMobile) {
-       setOpenMobile(false);
-@@ -337,7 +340,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
-               onClick={handleIssuesClick}
-             />
-           ) : null}
+ }
+ 
+-function SidebarUtilityItem({
+-  icon,
+-  label,
+-  onClick,
+-}: {
+-  icon: ReactNode;
+-  label: string;
+-  onClick: () => void;
+-}) {
+-  return (
+-    // Shrinks only when the footer row runs out of room.
+-    <SidebarMenuItem className="min-w-0 *:max-w-full">
+-      <SharedTooltipTrigger
+-        render={
+-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+-            {icon}
+-          </SidebarMenuButton>
+-        }
+-        label={label}
+-      />
+-    </SidebarMenuItem>
+-  );
+-}
+-
+ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+   const navigate = useNavigate();
+   const navigateToMainApp = useNavigateToMainApp();
+@@ -294,6 +284,73 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+     void navigateToMainApp();
+   };
+ 
++  const usageItems = useUsageItems(handleUsageClick);
++  const items: FooterItem[] = [
++    {
++      key: "settings",
++      label: gt`Settings`,
++      yields: -1,
++      onClick: handleSettingsClick,
++      icon: (
++        <>
++          <SettingsIcon />
++          {hasMcpFailures ? (
++            <span
++              aria-hidden
++              className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
++            />
++          ) : null}
++        </>
++      ),
++    },
++  ];
++  if (pullRequestsSupported && !hiddenEntries.includes("pullRequests")) {
++    items.push({
++      key: "pullRequests",
++      label: gt`Pull requests`,
++      yields: 10,
++      onClick: handlePullRequestsClick,
++      icon: <PullRequestGlyph.pullRequest />,
++    });
++  }
++  if (issuesSupported && !hiddenEntries.includes("issues")) {
++    items.push({
++      key: "issues",
++      label: gt({ context: "sidebar link to the list of issues" })`Issues`,
++      yields: 11,
++      onClick: handleIssuesClick,
++      icon: <IssueGlyph.issue />,
++    });
++  }
++  if (usageItems.length > 0) items.push(...usageItems);
++  else if (!hiddenEntries.includes("usage")) {
++    items.push({
++      key: "usage",
++      label: gt`Usage`,
++      yields: 0,
++      onClick: handleUsageClick,
++      icon: <ChartNoAxesColumnIcon />,
++    });
++  }
++  items.push({
++    key: "wrapped",
++    label: gt`Wrapped 2026`,
++    yields: 12,
++    notice: isWrappedUnopened,
++    onClick: handleWrappedClick,
++    icon: (
++      <>
++        <GiftIcon />
++        {isWrappedUnopened ? (
++          <span
++            aria-hidden
++            className="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
++          />
++        ) : null}
++      </>
++    ),
++  });
++
+   return (
+     // Keep room for undo and updates at the minimum sidebar width.
+     <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+@@ -307,59 +364,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+           </SidebarMenuButton>
+         </SidebarMenuItem>
+       ) : (
+-        <>
+-          <SidebarUtilityItem
+-            icon={
+-              <>
+-                <SettingsIcon />
+-                {hasMcpFailures ? (
+-                  <span
+-                    aria-hidden
+-                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+-                  />
+-                ) : null}
+-              </>
+-            }
+-            label={gt`Settings`}
+-            onClick={handleSettingsClick}
+-          />
+-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+-            <SidebarUtilityItem
+-              icon={<PullRequestGlyph.pullRequest />}
+-              label={gt`Pull requests`}
+-              onClick={handlePullRequestsClick}
+-            />
+-          ) : null}
+-          {issuesSupported && !hiddenEntries.includes("issues") ? (
+-            <SidebarUtilityItem
+-              icon={<IssueGlyph.issue />}
+-              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+-              onClick={handleIssuesClick}
+-            />
+-          ) : null}
 -          {!hiddenEntries.includes("usage") ? (
-+          <SidebarUsageRings summaries={usage.summaries} now={usage.now} />
-+          {usage.summaries.length === 0 && !hiddenEntries.includes("usage") ? (
-             <SidebarUtilityItem
-               icon={<ChartNoAxesColumnIcon />}
-               label={gt`Usage`}
+-            <SidebarUtilityItem
+-              icon={<ChartNoAxesColumnIcon />}
+-              label={gt`Usage`}
+-              onClick={handleUsageClick}
+-            />
+-          ) : null}
+-          <SidebarUtilityItem
+-            icon={
+-              <>
+-                <GiftIcon />
+-                {isWrappedUnopened ? (
+-                  <span
+-                    aria-hidden
+-                    className="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+-                  />
+-                ) : null}
+-              </>
+-            }
+-            label={gt`Wrapped 2026`}
+-            onClick={handleWrappedClick}
+-          />
+-        </>
++        <FooterItems items={items} />
+       )}
+       <SidebarThreadUndoNotice />
+       <SidebarHostPressureWarning />
+diff --git a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx b/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
+index d075aa79..1b59b240 100644
+--- a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
++++ b/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
+@@ -240,7 +240,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
+         onKeyDown={handleKeyDown}
+       >
+         <div
+-          className="relative z-10 h-(--sidebar-card-height) px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)"
++          className="relative z-10 h-(--sidebar-card-height) px-2 py-[7px]"
+           style={{ "--sidebar-card-height": props.cardHeight } as CSSProperties}
+         >
+           <div className="flex h-5 min-w-0 items-center gap-1.5">
+diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+index 71e24284..ddb324a4 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+@@ -1,5 +1,6 @@
+ import { useGT } from "gt-react";
+-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
++import { useNavigate } from "@tanstack/react-router";
++import { ClockIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+ import {
+   type ComponentProps,
+   type KeyboardEvent as ReactKeyboardEvent,
+@@ -11,7 +12,7 @@ import { useStore } from "zustand";
+ 
+ import { cn } from "~/lib/utils";
+ import { Button } from "../ui/button";
+-import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
++import { SidebarInput, SidebarMenuButton, useSidebarMobile } from "../ui/sidebar";
+ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ import { textDirection } from "~/textDirection";
+ import {
+@@ -58,13 +59,45 @@ export function SidebarThreadHeader({
+   onClearSearch,
+ }: SidebarThreadHeaderProps) {
+   const gt = useGT();
++  const navigate = useNavigate();
++  const { isMobile, setOpenMobile } = useSidebarMobile();
+   const newThreadLabel = newThreadShortcutLabel
+     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
+     : gt`New thread`;
+ 
+   return (
+-    <div className="isolate flex items-center gap-1">
+-      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
++    <div className="cal-nav">
++      <SharedTooltipTrigger
++        render={
++          <SidebarMenuButton
++            type="button"
++            className="cal-nav-row"
++            aria-label={gt`New thread`}
++            disabled={newThreadDisabled}
++            onClick={onNewThread}
++          />
++        }
++        label={
++          showNewThreadInProjectHint ? (
++            <span className="flex flex-col gap-0.5">
++              <span>{newThreadLabel}</span>
++              <span className="text-muted-foreground">
++                {newThreadInProjectShortcutLabel
++                  ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
++                  : gt`New thread in current project: Shift+click`}
++              </span>
++            </span>
++          ) : (
++            newThreadLabel
++          )
++        }
++      >
++        <SquarePenIcon />
++        <span>{gt`New thread`}</span>
++        {newThreadShortcutLabel ? <kbd>{newThreadShortcutLabel}</kbd> : null}
++      </SharedTooltipTrigger>
++      <div className="isolate flex items-center gap-1">
++      <div className="cal-nav-search flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+         <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+         <SidebarSearchInput
+           inputRef={searchInputRef}
+@@ -94,28 +127,20 @@ export function SidebarThreadHeader({
+       </div>
+       <div className="flex shrink-0 items-center">
+         {hasProjects ? projectScope : null}
+-        <SidebarHeaderIconButton
+-          label={gt`New thread`}
+-          tooltip={
+-            showNewThreadInProjectHint ? (
+-              <span className="flex flex-col gap-0.5">
+-                <span>{newThreadLabel}</span>
+-                <span className="text-muted-foreground">
+-                  {newThreadInProjectShortcutLabel
+-                    ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+-                    : gt`New thread in current project: Shift+click`}
+-                </span>
+-              </span>
+-            ) : (
+-              newThreadLabel
+-            )
+-          }
+-          disabled={newThreadDisabled}
+-          onClick={onNewThread}
+-        >
+-          <SquarePenIcon />
+-        </SidebarHeaderIconButton>
+       </div>
++      </div>
++      <SidebarMenuButton
++        type="button"
++        className="cal-nav-row"
++        onClick={() => {
++          if (isMobile) setOpenMobile(false);
++          void navigate({ to: "/settings/scheduled-tasks" });
++        }}
++      >
++        <ClockIcon />
++        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- Calmer-only label */}
++        <span>{"Automations"}</span>
++      </SidebarMenuButton>
+     </div>
+   );
+ }
+diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+index f7f47ccb..55abeb51 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+@@ -603,7 +603,7 @@ export function sidebarCardHeightRem(input: {
+   reservesWrappedTitle: boolean;
+ }): number {
+   return (
+-    (16 +
++    (14 +
+       20 +
+       (input.middleFolds ? 0 : 24) +
+       (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
+@@ -1905,7 +1905,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+           : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+         : outline
+           ? "[contain-intrinsic-size:auto_--spacing(6)]"
+-          : "[contain-intrinsic-size:auto_--spacing(9)]",
++          : "[contain-intrinsic-size:auto_--spacing(8.5)]",
+     );
+     // Outline rows show no time, so the hover controls take their own room instead of covering
+     // the traits at the end of the line.
+@@ -1980,7 +1980,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+                 outline && skipOffscreenClassName,
+                 multiline
+                   ? "flex flex-col justify-center px-2.5 py-1.5"
+-                  : "flex h-9 items-center gap-2.5 px-2.5",
++                  : "flex h-8.5 items-center gap-2 px-2",
+                 // Lines titles up with the folder name, past its chevron and icon.
+                 outline ? "ps-3" : inFolder && "ps-9",
+               )}
+@@ -2225,7 +2225,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+             unstyled contents would overflow a fixed height onto the next card. */}
+         <div
+           className={cn(
+-            "relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)",
++            "relative z-10 px-2 py-[7px]",
+             titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
+           )}
+           style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
+diff --git a/apps/web/src/components/threadSidebarWidth.ts b/apps/web/src/components/threadSidebarWidth.ts
+index cd4e6a1c..1c6d9624 100644
+--- a/apps/web/src/components/threadSidebarWidth.ts
++++ b/apps/web/src/components/threadSidebarWidth.ts
+@@ -1,6 +1,6 @@
+ export const THREAD_SIDEBAR_WIDTH_STORAGE_KEY = "chat_thread_sidebar_width";
+ const THREAD_SIDEBAR_DEFAULT_WIDTH = 16 * 16;
+-const THREAD_SIDEBAR_MIN_WIDTH_REM = 13;
++const THREAD_SIDEBAR_MIN_WIDTH_REM = 12;
+ const THREAD_SIDEBAR_MIN_WIDTH = THREAD_SIDEBAR_MIN_WIDTH_REM * 16;
+ export const THREAD_MAIN_CONTENT_MIN_WIDTH = 40 * 16;
+ 
 diff --git a/apps/web/src/hooks/useSettings.ts b/apps/web/src/hooks/useSettings.ts
 index efddd7b9..94d1c10c 100644
 --- a/apps/web/src/hooks/useSettings.ts
@@ -289,6 +778,19 @@ index 42b1c53a..98032382 100644
    followSystem: true,
    appearanceMode: "system",
    themeHalves: null,
+diff --git a/apps/web/src/index.css b/apps/web/src/index.css
+index 4451b61d..b968d66e 100644
+--- a/apps/web/src/index.css
++++ b/apps/web/src/index.css
+@@ -209,7 +209,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+    default stacks are mirrored in `appearanceFonts.ts`. */
+ @theme {
+   --font-sans:
+-    -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
++    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+   --font-mono:
+     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+ }
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
 index 24088c47..e7df944e 100644
 --- a/apps/web/src/main.tsx
@@ -303,7 +805,7 @@ index 24088c47..e7df944e 100644
  import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
  import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
 diff --git a/apps/web/src/rightPanelStore.ts b/apps/web/src/rightPanelStore.ts
-index 81e5477c..9eeb1ea6 100644
+index 81e5477c..1bb33fc5 100644
 --- a/apps/web/src/rightPanelStore.ts
 +++ b/apps/web/src/rightPanelStore.ts
 @@ -336,7 +336,7 @@ const EMPTY_THREAD_STATE: ThreadRightPanelState = {
@@ -315,6 +817,35 @@ index 81e5477c..9eeb1ea6 100644
    popoverOpen: false,
  };
  
+@@ -558,7 +558,7 @@ const updateThreadPanelVisibilityMap = (
+ ): Record<string, ThreadPanelVisibility> => {
+   const current = byThreadKey[threadKey] ?? DEFAULT_THREAD_PANEL_VISIBILITY;
+   const next = updater(current);
+-  if (next.inlineOpen && !next.popoverOpen) {
++  if (!next.inlineOpen && !next.popoverOpen) {
+     if (!(threadKey in byThreadKey)) return byThreadKey;
+     const { [threadKey]: _removed, ...rest } = byThreadKey;
+     return rest;
+@@ -1042,8 +1042,8 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
+             persistedState.threadPanelVisibilityByThreadKey as Record<string, unknown>,
+           ).flatMap(([threadKey, value]) => {
+             if (!value || typeof value !== "object" || !("inlineOpen" in value)) return [];
+-            return value.inlineOpen === false
+-              ? [[threadKey, { inlineOpen: false, popoverOpen: false }]]
++            return value.inlineOpen === true
++              ? [[threadKey, { inlineOpen: true, popoverOpen: false }]]
+               : [];
+           }),
+         )
+@@ -1845,7 +1845,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
+         threadPanelVisibilityByThreadKey: Object.fromEntries(
+           Object.entries(state.threadPanelVisibilityByThreadKey).flatMap(
+             ([threadKey, visibility]) =>
+-              visibility.inlineOpen ? [] : [[threadKey, { inlineOpen: false, popoverOpen: false }]],
++              visibility.inlineOpen ? [[threadKey, { inlineOpen: true, popoverOpen: false }]] : [],
+           ),
+         ),
+         terminalObservationsByThreadKey: Object.fromEntries(
 diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
 index 92977d0a..65a59411 100644
 --- a/apps/web/src/themePalette.ts
@@ -344,6 +875,47 @@ index 92977d0a..65a59411 100644
  export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
  export {
    createVividThemeColors,
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+index 94835a36..e7d66d63 100644
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -127,6 +127,20 @@ function pendingResponsePlugin(): Plugin {
+   };
+ }
+ 
++// Lucide's own module stays reachable from the icon shim and from the by-name lookup of saved icons.
++function calmerIconsPlugin(): Plugin {
++  const shim = new URL("./src/calmer/icons.tsx", import.meta.url).pathname;
++  return {
++    name: "calmer:icons",
++    enforce: "pre",
++    resolveId(source, importer) {
++      if (source !== "lucide-react" || !importer) return;
++      if (/node_modules|calmer\/icons\.tsx|lucideIconByName\.ts/.test(importer)) return;
++      return shim;
++    },
++  };
++}
++
+ const browserTestProject = {
+   extends: true,
+   plugins: [pendingResponsePlugin()],
+@@ -438,6 +452,7 @@ export default defineConfig(({ command, mode }) => {
+     plugins: [
+       bootstrapTitlePlugin(),
+       devCompressionPlugin(),
++      calmerIconsPlugin(),
+       desktopFrontendPlugin(),
+       chunkCycleGuardPlugin(),
+       dropUnreferencedAssetsPlugin(),
+@@ -474,6 +489,7 @@ export default defineConfig(({ command, mode }) => {
+         "@t3tools/client-runtime > @zip.js/zip.js/index-native.cjs",
+         "effect/Array",
+         "effect/Order",
++        "lucide-react",
+         "react-dom/client",
+       ],
+     },
 diff --git a/packages/client-runtime/src/connection/routes.ts b/packages/client-runtime/src/connection/routes.ts
 index 2506001d..b9290f49 100644
 --- a/packages/client-runtime/src/connection/routes.ts
@@ -357,8 +929,21 @@ index 2506001d..b9290f49 100644
          resolve(msg("Remote link"))
        );
    }
+diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
+index f8d514d0..5c8f07a7 100644
+--- a/packages/contracts/src/settings.ts
++++ b/packages/contracts/src/settings.ts
+@@ -184,7 +184,7 @@ export const PanelAnimationDurationMs = Schema.Int.check(
+   }),
+ );
+ export type PanelAnimationDurationMs = typeof PanelAnimationDurationMs.Type;
+-const DEFAULT_PANEL_ANIMATION_DURATION_MS: PanelAnimationDurationMs = 0;
++const DEFAULT_PANEL_ANIMATION_DURATION_MS: PanelAnimationDurationMs = 400;
+ 
+ export const MIN_INTERFACE_FONT_SIZE = 12;
+ export const MAX_INTERFACE_FONT_SIZE = 20;
 diff --git a/packages/shared/src/themePalettes.ts b/packages/shared/src/themePalettes.ts
-index d57ca1e6..eb2538f7 100644
+index d57ca1e6..c11fcfbc 100644
 --- a/packages/shared/src/themePalettes.ts
 +++ b/packages/shared/src/themePalettes.ts
 @@ -1,4 +1,11 @@
@@ -417,9 +1002,9 @@ index d57ca1e6..eb2538f7 100644
 +    update: "#3b82f6",
 +    updateForeground: "#7cc0ff",
 +    updateSurface: "#1b2638",
-+    accentSurface: "#242b35",
-+    accentSurfaceForeground: "#8ec5ff",
-+    messageSurface: "#2b2b2b",
++    accentSurface: "#2b2b2b",
++    accentSurfaceForeground: "#ececec",
++    messageSurface: "#353535",
 +    messageForeground: "#ececec",
 +    messageAction: "#7d7d7d",
 +    messageActionForeground: "#141414",
@@ -481,8 +1066,8 @@ index d57ca1e6..eb2538f7 100644
 +      update: "#0170ee",
 +      updateForeground: "#015ec7",
 +      updateSurface: "#eff6ff",
-+      accentSurface: "#eef4ff",
-+      accentSurfaceForeground: "#015ec7",
++      accentSurface: "#ececec",
++      accentSurfaceForeground: "#1c1c1c",
 +      messageSurface: "#ececec",
 +      messageForeground: "#1c1c1c",
 +      messageAction: "#262626",

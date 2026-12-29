@@ -1,285 +1,379 @@
 /*
- * Calmer UI layer — OpenCode Desktop minimalism + t3code-rune physics & polish
- * + Better T3 morphing status dock.
- *
- * ZERO hardcoded palette overrides: every color flows from T3 Code's Appearance theme
- * variables (--sidebar, --background, --foreground, --message-surface, --message-action,
- * --accent, --border, --card, --popover, etc.).
+ * Calmer: OpenCode Desktop's layout, surfaces and motion on T3 Code.
+ * Colors only ever come from the active Appearance theme.
  */
 
 :root {
-  /* Exact t3code-rune spring vocabulary (crates/core/src/motion.rs) + composer READY spring. */
-  --cal-control: linear(0,0.0649,0.2053,0.3662,0.5186,0.6491,0.7537,0.8335,0.8919,0.9331,0.961,0.9792,0.9905,0.9971,1.0007,1.0024,1.0029,1.0029,1.0025,1.002,1.0016,1.0011,1.0008,1.0006,1);
-  --cal-control-dur: 372ms;
-  --cal-rows: linear(0,0.0816,0.2431,0.4129,0.562,0.6819,0.7736,0.8412,0.89,0.9246,0.9487,0.9653,0.9767,0.9844,0.9896,0.9931,0.9955,0.997,0.998,0.9987,1);
-  --cal-rows-dur: 270ms;
-  --cal-layout: linear(0,0.0525,0.1683,0.3053,0.44,0.561,0.6636,0.7471,0.8133,0.8643,0.9029,0.9316,0.9526,0.9676,0.9783,0.9857,0.9909,0.9943,0.9966,0.9981,0.999,0.9996,0.9999,1.0001,1.0001,1.0002,1);
-  --cal-layout-dur: 510ms;
-  --cal-overlay-in: linear(0,0.1119,0.3152,0.5093,0.664,0.7768,0.855,0.9074,0.9416,0.9636,0.9775,0.9862,0.9916,0.9949,0.9969,0.9981,1);
-  --cal-overlay-in-dur: 174ms;
-  --cal-overlay-out: linear(0,0.1389,0.3737,0.5809,0.7332,0.8357,0.9012,0.9416,0.966,0.9804,0.9888,0.9937,0.9964,0.998,1);
-  --cal-overlay-out-dur: 145ms;
-  --cal-panel-in: linear(0,0.0558,0.1785,0.3224,0.4625,0.5867,0.6905,0.7736,0.838,0.8866,0.9223,0.948,0.9662,0.9787,0.9871,0.9926,0.9961,0.9982,0.9995,1.0002,1.0005,1.0006,1.0006,1.0005,1.0005,1.0004,1);
-  --cal-panel-in-dur: 496ms;
-  --cal-panel-out: linear(0,0.0816,0.2431,0.4129,0.562,0.6819,0.7736,0.8412,0.89,0.9246,0.9487,0.9653,0.9767,0.9844,0.9896,0.9931,0.9955,0.997,0.998,0.9987,1);
-  --cal-panel-out-dur: 330ms;
+  /* Mirrored in appearanceFonts.ts, which overrides them when Appearance picks a font. */
+  --font-content: -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-composer: var(--font-content);
+
+  /* OpenCode moves everything on critically damped springs, Spring::new(response, 0). They share
+     one normalized curve; only the time differs (1.337 x response). */
+  --cal-spring: linear(0,0.0192,0.067,0.1319,0.2057,0.2826,0.3589,0.4321,0.5005,0.5634,0.6204,0.6714,0.7168,0.7567,0.7917,0.8222,0.8486,0.8713,0.8909,0.9077,0.922,0.9342,0.9446,0.9534,0.9609,0.9672,0.9725,0.977,0.9808,0.9839,0.9866,0.9888,0.9907,0.9922,0.9935,0.9946,0.9955,0.9963,0.9969,0.9975,1);
+  --cal-side: 400ms; /* SIDE_SPRING 0.30: sidebar, side panel, header, composer, as one */
+  --cal-glide: 348ms; /* GLIDE 0.26: rows */
+  --cal-grow: 428ms; /* ROW_GROWTH 0.32: an arriving prompt */
+  --cal-fold: 267ms; /* FOLD_SPEED 0.20: disclosures, dialogs */
+  --cal-dialog-out: 200ms;
+  --cal-peek-in: 241ms;
+  --cal-peek-out: 174ms;
+  --cal-pop: 160ms; /* popover 0.12 */
+  --cal-pop-out: 128ms;
+  /* t3code-rune's READY spring, for the send button alone. */
   --cal-ready: linear(0,0.0751,0.2454,0.4469,0.6387,0.7986,0.9181,0.998,1.0442,1.0647,1.0675,1.0599,1.0473,1.0335,1.021,1.0109,1.0036,0.999,0.9964,0.9954,0.9955,0.9962,0.9971,0.998,0.9988,0.9994,0.9999,1.0001,1);
-  --cal-ready-dur: 532ms;
 
-  /* Shorthand animation tokens. */
-  --cal-spring: var(--cal-layout);
-  --cal-glide: 390ms var(--cal-panel-in);
-  --cal-fade: var(--cal-rows-dur) var(--cal-rows);
-  --cal-pop: var(--cal-control-dur) var(--cal-control);
-  --cal-dock-move: 300ms var(--cal-panel-in);
-
-  /* Theme-linked surface and border tokens (never hardcoded palette colors). */
+  --cal-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --cal-hairline-strong: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --cal-panel-border: color-mix(in srgb, var(--foreground) 12%, transparent);
   --cal-surface-raised: var(--app-theme-surface-raised, var(--card));
-  --cal-surface-overlay: var(--app-theme-surface-overlay, var(--popover));
-  --cal-hairline: color-mix(in srgb, var(--foreground) 9%, transparent);
-  --cal-hairline-strong: color-mix(in srgb, var(--foreground) 16%, transparent);
-  /* OpenCode + t3code-rune crisp gray/white hairline border on the rounded main panel. */
-  --cal-panel-border: color-mix(in srgb, var(--foreground) 11%, transparent);
-  --cal-shadow-inset: 0 2px 10px rgb(0 0 0 / 5%);
-  --cal-shadow-peek: 12px 0 42px -12px rgb(0 0 0 / 26%);
+  /* Shadows are the theme's own background gone dark, so they sit in its hue instead of black. */
+  --cal-shade: color-mix(in srgb, var(--foreground) 80%, black);
+  --cal-raised:
+    0 0 0 0.5px color-mix(in srgb, var(--foreground) 14%, transparent),
+    0 1px 2px -1px color-mix(in srgb, var(--cal-shade) 8%, transparent),
+    0 2px 4px color-mix(in srgb, var(--cal-shade) 4%, transparent);
+  --cal-floating:
+    0 0 0 0.5px color-mix(in srgb, var(--foreground) 14%, transparent),
+    0 4px 8px color-mix(in srgb, var(--cal-shade) 7%, transparent),
+    0 8px 16px color-mix(in srgb, var(--cal-shade) 4%, transparent);
+  --cal-gap: 8px;
+  --cal-radius: 10px;
+  /* Inside a card, so its header lines up with the window's own title bar controls. */
+  --cal-window-bar: var(--workspace-topbar-height);
+  --cal-topbar: calc(var(--workspace-topbar-height) - 2 * (var(--cal-gap) + 1px));
 }
 
 html.dark {
-  --cal-hairline: color-mix(in srgb, var(--foreground) 9.5%, transparent);
-  --cal-hairline-strong: color-mix(in srgb, var(--foreground) 17%, transparent);
-  /* Crisp subtle light-gray border catching all 4 rounded corners like OpenCode Desktop. */
-  --cal-panel-border: color-mix(in srgb, var(--foreground) 12.5%, transparent);
-  --cal-shadow-inset: 0 4px 18px rgb(0 0 0 / 32%);
-  --cal-shadow-peek: 14px 0 48px -10px rgb(0 0 0 / 62%);
+  --cal-shade: color-mix(in srgb, var(--background) 45%, black);
+  --cal-raised:
+    0 -0.5px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--foreground) 14%, transparent),
+    0 1px 3px color-mix(in srgb, var(--cal-shade) 35%, transparent);
+  --cal-floating:
+    0 -0.5px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--foreground) 14%, transparent),
+    0 6px 16px -4px color-mix(in srgb, var(--cal-shade) 55%, transparent);
+}
+/* In the dark, height reads as lighter. Some themes make popovers darker than the page instead. */
+html.dark :is(.dropdown-glass, .bg-popover) {
+  --popover: var(--cal-surface-raised);
+}
+.dropdown-glass,
+:is([data-slot="tooltip-popup"], [data-slot="preview-card-popup"]) {
+  box-shadow: var(--cal-floating);
+}
+.dialog-glass,
+[data-app-modal] {
+  box-shadow: 0 24px 64px -24px color-mix(in srgb, var(--cal-shade) 70%, transparent);
 }
 
-/* =========================================================================
- * 1. Seamless Shell + Crisp Rounded Main Card + Hover-Peek Floating Sidebar
- * ========================================================================= */
-[data-slot="sidebar-wrapper"] {
-  background-color: var(--sidebar);
-}
-
+/* 1. Shell: a quiet backdrop with floating cards. */
+[data-slot="sidebar-wrapper"],
 [data-app-sidebar],
-[data-slot="sidebar"],
-[data-slot="sidebar-container"],
-[data-slot="sidebar-gap"],
 [data-slot="sidebar-inner"] {
   background-color: var(--sidebar);
-  border-color: transparent !important;
-  border-right-width: 0 !important;
-  border-left-width: 0 !important;
-  box-shadow: none;
+  /* T3 grains the sidebar alone, which leaves it lighter than the margin around the cards. */
+  background-image: none;
 }
-
-/* Keep the resize rail completely invisible unless hovered so no seam breaks the corner. */
+[data-slot="sidebar-container"] {
+  border-inline-width: 0 !important;
+}
+/* Only along the card's straight edge, so it never squares off the rounded corners. */
 [data-slot="sidebar-rail"]::after {
+  inset-block: calc(var(--cal-gap) + var(--cal-radius)) !important;
+  border-radius: 1px;
   background-color: transparent;
-  transition: background-color 180ms ease;
+}
+[data-slot="sidebar-rail"]:hover {
+  background: transparent !important;
 }
 [data-slot="sidebar-rail"]:hover::after {
-  background-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  background-color: var(--cal-hairline-strong);
 }
 
-[data-slot="sidebar-inner"].surface-grain::after {
-  opacity: 0;
-}
-
-/* Main inset panel — rounded 12px card with a crisp subtle gray/white 1px border (OpenCode look). */
 [data-slot="sidebar-inset"] {
   background-color: var(--background);
 }
-
 @media (min-width: 768px) {
   [data-slot="sidebar-inset"] {
-    margin: 7px 7px 7px 0;
-    height: calc(100dvh - 14px);
+    margin: var(--cal-gap) var(--cal-gap) var(--cal-gap) 0;
+    height: calc(100dvh - 2 * var(--cal-gap));
     min-height: 0;
-    border-radius: 11px;
     border: 1px solid var(--cal-panel-border);
+    border-radius: var(--cal-radius);
     overflow: clip;
-    box-shadow: var(--cal-shadow-inset);
   }
   [data-sidebar-state="collapsed"] [data-slot="sidebar-inset"] {
-    margin-left: 7px;
+    margin-left: var(--cal-gap);
   }
 
-  /* Hover-peek floating sidebar (OpenCode video + t3code-rune sidebar/frame.rs). */
-  [data-sidebar-state="collapsed"][data-cal-peek="open"] [data-slot="sidebar-container"] {
-    transform: translate3d(0, 0, 0) !important;
-    left: 0 !important;
-    z-index: 45 !important;
-    pointer-events: auto !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    box-shadow: var(--cal-shadow-peek);
-    border-right: 1px solid var(--cal-panel-border) !important;
-    border-top-right-radius: 12px;
-    border-bottom-right-radius: 12px;
+  /* On a chat the card is the chat column, so the side panel can be a card of its own. */
+  [data-slot="sidebar-inset"]:has([data-chat-header]) {
+    background: transparent;
+    border-color: transparent;
+    border-width: 0;
+  }
+  [data-slot="sidebar-inset"]:has([data-chat-header])::after {
+    opacity: 0;
+  }
+  [data-slot="sidebar-inset"] :has(> [data-chat-column] > [data-chat-header]) {
+    background: transparent;
+  }
+  [data-chat-column]:has(> [data-chat-header]) {
+    background: var(--background);
+    border: 1px solid var(--cal-panel-border);
+    border-radius: var(--cal-radius);
     overflow: clip;
   }
+  [data-chat-column][data-chat-column-maximized-away="true"] {
+    border-width: 0 !important;
+  }
+
+  /* The panel's leading edge follows the chat's trailing edge; its contents ride along and are
+     clipped by the window, rather than being uncovered in place. */
+  [data-slot="sidebar-inset"] [data-chat-column] ~ [data-preview-panel-mode="inline"] {
+    background: transparent;
+    border-left-width: 0;
+  }
+  [data-chat-column] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child {
+    justify-content: flex-start;
+  }
+  [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child > div {
+    background: var(--background);
+    border: 1px solid var(--cal-panel-border);
+    border-radius: var(--cal-radius);
+    overflow: clip;
+  }
+  [data-chat-column] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child > div {
+    width: calc(var(--resizable-width) - var(--cal-gap)) !important;
+    margin-left: var(--cal-gap);
+  }
+
+  [data-chat-column]:has(> [data-chat-header]),
+  [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child > div {
+    --workspace-topbar-height: var(--cal-topbar);
+    --chat-header-height: var(--cal-topbar) !important;
+  }
+
+  .fixed[data-workspace-titlebar-controls] {
+    height: var(--cal-window-bar);
+  }
+
+  /* The sidebar toggle rides the sidebar's edge. */
+  :is(
+      [data-sidebar-state="expanded"]:not([data-sidebar-drag-state="collapsed"]),
+      [data-sidebar-drag-state="expanded"],
+      [data-cal-peek="open"]
+    )
+    [data-sidebar-control] {
+    transform: translateX(
+      calc(
+        var(--sidebar-width) - var(--workspace-controls-left) - var(--workspace-titlebar-control-size) - 10px
+      )
+    );
+  }
+
+  /* Hover peek. */
+  [data-cal-peek="open"] [data-slot="sidebar-container"] {
+    left: 0 !important;
+    z-index: 45;
+  }
+  [data-cal-peek="open"] [data-slot="sidebar-inner"] {
+    border-radius: 0 var(--cal-radius) var(--cal-radius) 0;
+    box-shadow:
+      0 0 0 0.5px var(--cal-panel-border),
+      0 0 28px color-mix(in srgb, var(--cal-shade) 40%, transparent);
+  }
 }
 
-/* Subtle header matching the inset panel's rounded corners. */
 [data-chat-header] {
-  background: color-mix(in srgb, var(--background) 92%, transparent) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: transparent !important;
   border-color: transparent !important;
 }
-
-/* Calm neutral environment badge (replaces loud purple Dev pill). */
+[data-chat-header] :is(h1, h2, a, button) {
+  font-size: 13px;
+  font-weight: 530;
+}
 [data-environment-identification="pill"] {
-  background: color-mix(in srgb, var(--foreground) 7.5%, transparent) !important;
-  color: var(--sidebar-muted-foreground, var(--muted-foreground)) !important;
-  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
+  color: var(--sidebar-muted-foreground) !important;
   font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  border-radius: 5px;
-  padding: 1px 5px;
-  line-height: 14px;
 }
 
-[data-slot="sidebar-header"] a[aria-label*="home"] > span {
-  gap: 7px;
+/* 2. Sidebar: 34px rows, 13px type, one selection fill that glides. */
+[data-app-sidebar] {
+  font-size: 13px;
+  letter-spacing: -0.003em;
 }
-
-/* =========================================================================
- * 2. Minified Quiet Sidebar (t3code-rune) + Gliding Selection Pill
- * ========================================================================= */
-.cal-sidebar-selection {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  border-radius: 7px;
-  background-color: var(--sidebar-row-active);
-  pointer-events: none;
+.cal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 12px;
+}
+[data-app-sidebar] .cal-nav-row,
+[data-app-sidebar] .cal-nav-search {
+  height: 32px;
+}
+[data-app-sidebar] .cal-nav-row {
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 440;
+  color: var(--sidebar-muted-foreground);
+}
+@media (pointer: coarse) {
+  [data-app-sidebar] :is(.cal-nav-row, .cal-nav-search) {
+    height: 44px;
+  }
+}
+[data-app-sidebar] .cal-nav-row:hover {
+  color: var(--sidebar-foreground);
+}
+.cal-nav-row kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
   opacity: 0;
-  transform-origin: center;
-  will-change: transform, width, height, opacity;
 }
-.cal-sidebar-selection[data-visible="true"] {
-  opacity: 1;
+.cal-nav-row:hover kbd,
+.cal-nav-row:focus-visible kbd {
+  opacity: 0.7;
 }
-.cal-sidebar-selection[data-animate="true"] {
-  transition:
-    transform var(--cal-rows-dur) var(--cal-rows),
-    width var(--cal-rows-dur) var(--cal-rows),
-    height var(--cal-rows-dur) var(--cal-rows),
-    opacity 140ms ease;
+[data-app-sidebar] .cal-nav-search {
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 440;
 }
-
+[data-app-sidebar] .cal-nav-search input {
+  font-size: 13px;
+  font-weight: 440;
+}
 [data-sidebar-row] {
-  border-radius: 7px;
   position: relative;
   z-index: 1;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 440;
 }
-
-/* When the gliding pill is active behind this row, let it show cleanly through. */
-[data-sidebar-row][data-cal-pill-managed="true"] {
-  background-color: transparent !important;
+[data-sidebar-row] :is(.text-sm, .font-medium, .font-semibold) {
+  font-size: 13px;
+  font-weight: 440;
+}
+.cal-footer-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.cal-footer-icon > :is(svg) {
+  width: 16px;
+  height: 16px;
+}
+.cal-footer-icon > span {
+  display: none;
+}
+[data-app-sidebar] [data-slot="sidebar-content"] {
+  isolation: isolate;
+}
+.cal-sidebar-selection {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--sidebar-row-active);
+  pointer-events: none;
+}
+[data-sidebar-row][data-cal-selected] {
+  background: transparent !important;
   color: var(--sidebar-foreground);
 }
-[data-sidebar-row]:not([data-cal-pill-managed="true"])[aria-current]:not([aria-current="false"]) {
-  background-color: var(--sidebar-row-active);
-  color: var(--sidebar-foreground);
-}
 
-/* Quiet hover-reveal secondary actions in sidebar rows (t3code-rune reveal_on_hover). */
-[data-sidebar-row] [data-slot="dropdown-menu-trigger"],
-[data-sidebar-row] button[aria-haspopup] {
-  transition: opacity 140ms ease, transform var(--cal-rows-dur) var(--cal-rows);
+/* 3. Reading. What people and agents write keeps the system font; the interface is Inter. */
+.chat-markdown,
+[data-user-message-bubble] {
+  font-family: var(--font-content);
 }
-
-/* =========================================================================
- * 3. OpenCode Typography, Bubbles, Code & Icons
- * ========================================================================= */
 .chat-markdown {
-  line-height: 1.62;
-  letter-spacing: -0.006em;
+  font-size: 14px;
+  font-weight: 440;
+  line-height: 1.6;
 }
 .chat-markdown :not(pre) > code {
-  background: color-mix(in srgb, var(--foreground) 7.5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
-  border-radius: 5px;
-  padding: 0.1em 0.36em;
-  font-size: 0.87em;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  border: 0;
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
 }
 .chat-markdown pre {
-  border-radius: 10px;
-  border: 1px solid var(--cal-hairline);
+  border-radius: 8px;
+  border: 0.5px solid var(--cal-hairline);
 }
-
-/* User message bubble — 100% theme-driven (--message-surface / --message-foreground). */
 [data-user-message-bubble] {
-  border-radius: 12px;
+  border-radius: var(--cal-radius);
 }
 [data-user-message-bubble].bg-message {
-  background: var(--message-surface);
-  color: var(--message-foreground);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--message-foreground) 8%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--foreground) 3%, transparent), transparent);
+  box-shadow: var(--cal-raised);
 }
-
-/* Thin crisp icon strokes matching OpenCode & t3code-rune. */
-:is([data-app-sidebar], [data-chat-header], [data-slot="composer-host"]) svg.lucide {
-  stroke-width: 1.55;
+:is([data-app-sidebar], [data-chat-header], [data-slot="composer-host"]) svg.lucide:not(.cal-icon) {
+  stroke-width: 1.5;
 }
-
-/* Quiet timeline minimap until hovered. */
 [data-testid="timeline-minimap"],
 [data-timeline-minimap-portal] {
-  opacity: 0.22;
-  transition: opacity 200ms ease;
+  opacity: 0.2;
+  transition: opacity 160ms ease;
 }
-[data-testid="timeline-minimap"]:hover,
-[data-testid="timeline-minimap"]:focus-within,
+[data-testid="timeline-minimap"]:is(:hover, :focus-within),
 [data-timeline-minimap-portal]:hover {
   opacity: 1;
 }
 
-/* =========================================================================
- * 4. OpenCode Composer & Rounded-Square Send Button (with READY spring)
- * ========================================================================= */
+/* 4. Composer. Notices, questions and the stash attach on top of it, inside the same host. T3 then
+   makes the main surface the card instead of the host, and these follow it. */
 [data-slot="composer-shell"] {
-  --chat-composer-glass-surface: var(--cal-surface-raised);
-  --chat-composer-outline: var(--cal-hairline);
-  --chat-composer-contrast-outline: var(--cal-hairline);
-  --chat-composer-highlight: transparent;
+  --chat-composer-glass-surface: var(--cal-surface-raised) !important;
+  --chat-composer-outline: var(--cal-panel-border) !important;
+  --chat-composer-contrast-outline: transparent !important;
+  --chat-composer-highlight: transparent !important;
 }
-[data-slot="composer-host"],
 [data-slot="composer-shell"]::before,
-[data-slot="composer-host"]::before {
-  border-radius: 11px;
+[data-slot="composer-host"],
+[data-slot="composer-host"]::before,
+[data-chat-composer-main-surface],
+[data-chat-composer-surface] {
+  border-radius: var(--cal-radius) !important;
 }
-[data-slot="composer-host"] {
+[data-slot="composer-host"]:not(:has([data-composer-banner-surface="attached"])),
+[data-slot="composer-host"]:has([data-composer-banner-surface="attached"]) [data-chat-composer-main-surface] {
   background: var(--cal-surface-raised);
-  box-shadow:
-    inset 0 0 0 1px var(--cal-panel-border),
-    0 3px 14px color-mix(in srgb, #000000 12%, transparent);
+  box-shadow: var(--cal-raised) !important;
 }
-[data-slot="composer-host"]:focus-within {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 22%, transparent),
-    0 8px 26px color-mix(in srgb, #000000 18%, transparent);
+[data-composer-banner-surface]::before {
+  border-top-left-radius: var(--cal-radius);
+  border-top-right-radius: var(--cal-radius);
 }
-.composer-tiptap {
-  line-height: 1.55;
+[data-composer-banner-surface="detached"]::before {
+  border-radius: var(--cal-radius);
+}
+[data-slot="composer-host"] button.bg-message-action {
+  border-radius: 6px !important;
 }
 
-/* OpenCode's signature rounded-square send button (theme-driven via --message-action). */
-[data-slot="composer-host"] button[type="submit"],
-[data-slot="composer-host"] button.bg-message-action {
-  border-radius: 8px !important;
-  box-shadow: none !important;
-}
-[data-slot="composer-host"] button.bg-message-action:enabled {
+/* Stop takes Send's place, so it keeps Send's shape and quiet color. */
+[data-slot="composer-host"] button.bg-destructive\/90 {
+  border-radius: 6px;
   background: var(--message-action);
   color: var(--message-action-foreground);
+  box-shadow: none;
 }
-[data-slot="composer-host"] button.bg-message-action:enabled:hover {
+[data-slot="composer-host"] button.bg-destructive\/90:hover {
   background: var(--message-action-hover);
+}
+[data-thread-queue] .border-dashed {
+  border-radius: var(--cal-radius);
 }
 
 /* =========================================================================
@@ -297,7 +391,12 @@ html.dark {
 }
 .cal-profiles {
   justify-content: space-between;
-  padding: 0 4px 6px;
+  height: 28px;
+  margin-bottom: 2px;
+}
+/* The list below brings its own top margin. */
+[data-slot="sidebar-group"]:has(> .cal-profiles) {
+  padding-bottom: 0;
 }
 .cal-switch,
 .cal-chart,
@@ -310,17 +409,10 @@ html.dark {
   font-size: 13px;
 }
 .cal-switch {
-  font-weight: 500;
+  gap: 5px;
+  font-weight: 440;
   font-size: 13px;
-  letter-spacing: -0.015em;
-  color: var(--sidebar-foreground, var(--foreground));
-}
-.cal-switch-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  flex-shrink: 0;
+  color: var(--sidebar-muted-foreground);
 }
 .cal-chart {
   color: var(--sidebar-muted-foreground, var(--muted-foreground));
@@ -443,7 +535,7 @@ html.dark {
   aspect-ratio: 1;
   border-radius: 3px;
   background: var(--accent);
-  transition: transform var(--cal-rows-dur) var(--cal-rows), opacity 140ms ease;
+  transition: transform var(--cal-pop) var(--cal-spring);
 }
 .cal-grid i[data-empty] {
   background: color-mix(in srgb, var(--foreground) 9%, transparent);
@@ -471,9 +563,7 @@ html.dark {
   border-radius: 999px;
   background: var(--cal-surface-raised);
   color: var(--foreground);
-  box-shadow:
-    inset 0 0 0 1px var(--cal-panel-border),
-    0 8px 24px -8px color-mix(in srgb, #000000 32%, transparent);
+  box-shadow: var(--cal-floating);
   transform-origin: center bottom;
 }
 .cal-dock-frame[data-attention] {
@@ -553,39 +643,97 @@ html.dark {
   flex-shrink: 0;
 }
 
-/* =========================================================================
- * 7. Keyframes & Live Spring Motion (t3code-rune + OpenCode Desktop)
- * ========================================================================= */
-@keyframes cal-rise {
+/* 7. Selection that can glide: the highlight is the item's ::before, behind every label in its group,
+   and calmerMotion.ts slides it over from the item it left. */
+[data-slot="toggle-group"][data-variant="segmented"],
+[data-app-modal] nav [data-slot="sidebar-content"] {
+  isolation: isolate;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-variant="segmented"][data-pressed],
+[data-settings-section][data-active="true"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+[data-settings-section] {
+  position: relative;
+  overflow: visible;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-variant="segmented"]::before,
+[data-settings-section]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+[data-settings-section]::before {
+  inset: 0;
+}
+[data-slot="toggle-group"][data-variant="segmented"] [data-variant="segmented"][data-pressed]::before {
+  background: var(--background);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cal-shade) 12%, transparent);
+}
+.dark [data-slot="toggle-group"][data-variant="segmented"] [data-variant="segmented"][data-pressed]::before {
+  background: color-mix(in srgb, var(--input) 72%, transparent);
+}
+[data-settings-section][data-active="true"]::before {
+  background: var(--sidebar-row-selected);
+}
+
+/* A full-window blur is recomputed for every frame of a fade, and OpenCode's scrim has none. */
+.dialog-backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 8. Motion. Entrances only touch opacity and transform, so they run on the compositor. */
+@keyframes cal-arrive {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translateY(12px) scale(0.98);
+  }
+}
+/* OpenCode's arrival glow: 70ms up, a fast decay with a slower tail, gone by 700ms. */
+@keyframes cal-glow {
+  0%, 100% { filter: brightness(1); }
+  10% { filter: brightness(1.45); }
+  26% { filter: brightness(1.2); }
+  50% { filter: brightness(1.07); }
+}
+@keyframes cal-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 @keyframes cal-thread-enter {
   from {
-    opacity: 0.62;
-    transform: translate3d(0, 8px, 0);
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
-@keyframes cal-swap {
+@keyframes cal-title {
   from {
-    opacity: 0.55;
-    transform: translate3d(0, 3px, 0);
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes cal-view-enter {
+  from {
+    opacity: 0;
   }
 }
 @keyframes cal-enter-dock {
   from {
     opacity: 0;
-    transform: translate3d(0, 5px, 0) scale(0.95);
+    transform: translateY(6px) scale(0.96);
   }
 }
 @keyframes cal-send-ready {
   from {
     transform: scale(0.84);
-  }
-  to {
-    transform: scale(1);
   }
 }
 @keyframes cal-spin {
@@ -593,189 +741,208 @@ html.dark {
     transform: rotate(360deg);
   }
 }
-@keyframes cal-pulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.42;
-    transform: scale(0.82);
-  }
-}
 @keyframes cal-grow {
   from {
-    transform: scaleY(0.06);
-    opacity: 0.35;
+    transform: scaleY(0);
   }
 }
 @keyframes cal-cell-in {
   from {
-    transform: scale(0.6);
     opacity: 0;
+    transform: scale(0.6);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Sidebar collapse / expand & hover-peek slide (OpenCode SIDEBAR_SPRING + t3code-rune LAYOUT). */
-  [data-panel-animations="true"] :is([data-slot="sidebar-container"], [data-slot="sidebar-gap"]) {
-    transition-duration: var(--cal-layout-dur) !important;
-    transition-timing-function: var(--cal-layout) !important;
+  /* Everything the sidebar and the panel push moves on one spring, so no edge drifts. */
+  [data-panel-animations="true"]
+    :is(
+      [data-slot="sidebar-gap"],
+      [data-slot="sidebar-container"],
+      [data-chat-header],
+      [data-preview-panel-mode="inline"],
+      header,
+      .grid
+    ) {
+    transition-timing-function: var(--cal-spring) !important;
   }
-  [data-sidebar-state="collapsed"] [data-slot="sidebar-container"] {
-    transition-property: transform, left, opacity, box-shadow !important;
-    transition-duration: var(--cal-panel-in-dur) !important;
-    transition-timing-function: var(--cal-panel-in) !important;
+  [data-panel-animations="true"] [data-slot="sidebar-inset"] {
+    transition: margin var(--panel-animation-duration) var(--cal-spring);
+  }
+  [data-panel-animations="true"] [data-sidebar-control] {
+    transition: transform var(--panel-animation-duration) var(--cal-spring);
+  }
+  [data-sidebar-drag-state] :is([data-sidebar-control], [data-slot="sidebar-inset"]) {
+    transition: none;
+  }
+  [data-panel-animations="true"] [data-slot="sidebar-inner"] {
+    transition: opacity var(--panel-animation-duration) var(--cal-spring);
+  }
+  [data-sidebar-state="collapsed"]:not([data-cal-peek]) [data-slot="sidebar-inner"] {
+    opacity: 0.5;
+  }
+  /* A closing panel's contents fade only over the last of its travel (panel-motion.ts). */
+  [data-panel-animations="true"] [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child {
+    transition: opacity 32ms linear;
+  }
+  [data-panel-animations="true"] [data-chat-column] ~ [data-preview-panel-mode="inline"][inert] > :last-child {
+    opacity: 0;
+    transition: opacity var(--panel-animation-duration)
+      linear(0, 0 40.35%, 0.267 45%, 0.475 50%, 0.627 55%, 0.736 60%, 0.814 65%, 0.87 70%, 0.909 75%, 0.937 80%, 0.97 90%, 1);
+  }
+  [data-cal-peek] [data-slot="sidebar-container"] {
+    transition: left var(--cal-peek-in) var(--cal-spring) !important;
+  }
+  [data-cal-peek="closing"] [data-slot="sidebar-container"] {
+    transition-duration: var(--cal-peek-out) !important;
   }
 
-  /* Sidebar row tactile feel & hover transitions. */
-  [data-sidebar-row] {
-    transition:
-      background-color 140ms ease,
-      color 140ms ease,
-      transform var(--cal-rows-dur) var(--cal-rows);
-  }
-  [data-sidebar-row]:active {
-    transform: scale(0.98);
-  }
-
-  /* Thread switch `rise()` and header `swap()` triggered by calmerMotion.ts. */
   .cal-thread-enter {
-    animation: cal-thread-enter var(--cal-panel-in-dur) var(--cal-panel-in);
+    animation: cal-thread-enter var(--cal-fold) var(--cal-spring);
   }
-  .cal-header-swap [data-slot="breadcrumb-page"],
-  .cal-header-swap a,
-  .cal-header-swap h1,
-  .cal-header-swap h2 {
-    animation: cal-swap var(--cal-overlay-in-dur) var(--cal-overlay-in);
+  .cal-header-swap :is(h1, h2, [data-slot="breadcrumb-page"]) {
+    animation: cal-title var(--cal-glide) var(--cal-spring);
   }
-
-  /* Timeline messages settle in smoothly (t3code-rune `motion::rise()` + staggered delay). */
-  [data-timeline-row-id] {
-    animation: cal-rise var(--cal-panel-in-dur) var(--cal-panel-in) backwards;
+  .cal-arrive {
+    animation: cal-arrive var(--cal-grow) var(--cal-spring) backwards;
+    transform-origin: right bottom;
   }
-
-  /* Composer focus glow & shadow lift. */
-  [data-slot="composer-host"] {
-    transition:
-      box-shadow var(--cal-control-dur) var(--cal-control),
-      background-color 200ms ease;
+  .cal-arrive [data-user-message-bubble].bg-message {
+    animation: cal-glow 700ms ease-out;
+  }
+  .cal-row-enter {
+    animation: cal-row-enter var(--cal-grow) var(--cal-spring) backwards;
   }
 
-  /* Send button: exact t3code-rune `READY` spring pop when transitioning disabled -> enabled. */
-  [data-slot="composer-host"] button[type="submit"],
-  [data-slot="composer-host"] button.bg-message-action {
-    transition:
-      transform var(--cal-control-dur) var(--cal-control),
-      background-color 150ms ease,
-      color 150ms ease,
-      opacity 140ms ease !important;
+  /* Popovers grow out of their trigger. T3 animates the scale property, not transform. */
+  :is([data-slot="popover-popup"], [data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"], [data-slot="tooltip-popup"]) {
+    transition-duration: var(--cal-pop) !important;
+    transition-timing-function: var(--cal-spring) !important;
   }
-  [data-slot="composer-host"] button[data-cal-ready] {
-    animation: cal-send-ready var(--cal-ready-dur) var(--cal-ready);
+  :is([data-slot="popover-popup"], [data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"], [data-slot="tooltip-popup"]):is(
+      [data-starting-style],
+      [data-ending-style]
+    ) {
+    scale: 0.96 !important;
+    opacity: 0 !important;
   }
-  [data-slot="composer-host"] button.bg-message-action:enabled:hover {
-    transform: scale(1.06);
+  :is([data-slot="popover-popup"], [data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="combobox-popup"], [data-slot="autocomplete-popup"], [data-slot="preview-card-popup"], [data-slot="tooltip-popup"])[data-ending-style] {
+    transition-duration: var(--cal-pop-out) !important;
   }
-  [data-slot="composer-host"] button.bg-message-action:enabled:active {
-    transform: scale(0.91);
+  /* Dialogs scale from their centre while the scrim fades beside them. @starting-style covers the
+     ones that mount already open (Settings, Usage), which never get T3's starting state. */
+  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop) {
+    transition-duration: var(--cal-fold) !important;
+    transition-timing-function: var(--cal-spring) !important;
   }
-
-  /* Ultra-crisp t3code-rune `OVERLAY` popovers, menus, dialogs (174ms in, 145ms out, legible frame 1). */
-  [data-slot="popover-popup"],
-  [data-slot="menu-popup"],
-  [data-slot="dialog-popup"] {
-    transition-timing-function: var(--cal-overlay-in) !important;
-    transition-duration: var(--cal-overlay-in-dur) !important;
+  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop)[data-ending-style] {
+    transition-duration: var(--cal-dialog-out) !important;
   }
-  [data-slot="popover-popup"][data-starting-style],
-  [data-slot="menu-popup"][data-starting-style] {
-    opacity: 0.8 !important;
-    transform: scale(0.98) !important;
-  }
-  [data-slot="popover-popup"][data-closed],
-  [data-slot="menu-popup"][data-closed],
-  [data-slot="dialog-popup"][data-closed] {
-    transition-timing-function: var(--cal-overlay-out) !important;
-    transition-duration: var(--cal-overlay-out-dur) !important;
-  }
-
-  /* Better T3 Morphing Status Dock springs. */
-  .cal-dock-frame {
-    transition:
-      width var(--cal-dock-move),
-      height var(--cal-dock-move),
-      border-radius var(--cal-dock-move),
-      opacity var(--cal-overlay-in-dur) var(--cal-overlay-in),
-      transform var(--cal-control-dur) var(--cal-control),
-      box-shadow 200ms ease;
-    animation: cal-enter-dock var(--cal-control-dur) var(--cal-control);
+  .dialog-backdrop {
+    transition-property: opacity;
   }
   @starting-style {
-    .cal-dock-frame {
+    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop) {
       opacity: 0;
-      transform: translate3d(0, 5px, 0) scale(0.95);
     }
   }
-  .cal-pill-label {
-    animation: cal-swap var(--cal-overlay-in-dur) var(--cal-overlay-in);
+  @media (min-width: 640px) {
+    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"]):is(
+        [data-starting-style],
+        [data-ending-style]
+      ) {
+      scale: 0.96;
+    }
+    @starting-style {
+      :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"]) {
+        scale: 0.96;
+      }
+    }
+  }
+  [data-slot="sheet-popup"] {
+    transition-timing-function: var(--cal-spring) !important;
+  }
+  [data-slot="toast-viewport"] > .dropdown-glass {
+    transition:
+      transform var(--cal-side) var(--cal-spring),
+      opacity var(--cal-fold) var(--cal-spring),
+      height 150ms;
+  }
+  [data-slot="switch-thumb"] {
+    transition:
+      translate var(--cal-peek-in) var(--cal-spring),
+      scale 100ms 100ms;
+  }
+
+  /* Pages, and whatever replaces something inside one: a settings section, a list that loaded. */
+  .cal-page-enter > * {
+    animation: cal-thread-enter var(--cal-glide) var(--cal-spring);
+  }
+  [data-workspace-page] > *,
+  [data-cal-views] > .absolute:not(.invisible) {
+    animation: cal-row-enter var(--cal-glide) var(--cal-spring);
+  }
+  .cal-title-swap,
+  .cal-hero {
+    animation: cal-title var(--cal-glide) var(--cal-spring);
+  }
+  /* Opacity alone: a browser or device view is placed by its measured position. */
+  .cal-view-enter {
+    animation: cal-view-enter var(--cal-fold) var(--cal-spring);
+  }
+
+  [data-slot="collapsible-panel"] {
+    transition-property: height, opacity;
+    transition-duration: var(--cal-fold) !important;
+    transition-timing-function: var(--cal-spring) !important;
+  }
+
+  [data-slot="collapsible-panel"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  [data-slot="composer-host"] button[data-cal-ready] {
+    animation: cal-send-ready 532ms var(--cal-ready);
+  }
+  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+    button:active {
+    scale: 0.95;
+  }
+  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+    button {
+    transition:
+      scale var(--cal-pop) var(--cal-spring),
+      background-color 100ms ease,
+      color 100ms ease;
+  }
+
+  .cal-dock-frame {
+    transition:
+      width var(--cal-side) var(--cal-spring),
+      height var(--cal-side) var(--cal-spring),
+      border-radius var(--cal-side) var(--cal-spring);
+    animation: cal-enter-dock var(--cal-fold) var(--cal-spring);
+  }
+  .cal-pill-label,
+  .cal-switch span,
+  .cal-menu form {
+    animation: cal-title var(--cal-fold) var(--cal-spring);
   }
   .cal-pill-spinner {
     animation: cal-spin 0.85s linear infinite;
   }
-  .cal-pill-dot:not([data-attention]) {
-    animation: cal-pulse 1.6s ease-in-out infinite;
-  }
-  .cal-pill-chevron {
-    transition: rotate var(--cal-control-dur) var(--cal-control);
-  }
-  .cal-pill[aria-expanded="true"] .cal-pill-chevron {
-    rotate: 180deg;
-  }
-
-  /* Profiles, activity bars & heatmap staggered springs. */
-  .cal-switch span,
-  .cal-menu form,
-  .cal-activity {
-    animation: cal-swap var(--cal-rows-dur) var(--cal-rows);
-  }
+  .cal-pill-chevron,
   .cal-switch svg:last-child {
-    transition: rotate var(--cal-control-dur) var(--cal-control);
+    transition: rotate var(--cal-fold) var(--cal-spring);
   }
+  .cal-pill[aria-expanded="true"] .cal-pill-chevron,
   .cal-switch[aria-expanded="true"] svg:last-child {
     rotate: 180deg;
   }
   .cal-bars i {
-    animation: cal-grow var(--cal-panel-in-dur) var(--cal-panel-in) backwards;
+    animation: cal-grow var(--cal-grow) var(--cal-spring) backwards;
   }
-  .cal-bars div:nth-child(2) i { animation-delay: 18ms; }
-  .cal-bars div:nth-child(3) i { animation-delay: 36ms; }
-  .cal-bars div:nth-child(4) i { animation-delay: 54ms; }
-  .cal-bars div:nth-child(5) i { animation-delay: 72ms; }
-  .cal-bars div:nth-child(6) i { animation-delay: 90ms; }
-  .cal-bars div:nth-child(7) i { animation-delay: 108ms; }
   .cal-grid i {
-    animation: cal-cell-in var(--cal-rows-dur) var(--cal-rows) backwards;
-  }
-
-  /* Tactile press feedback across chrome. */
-  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-slot="sidebar-footer"]) button {
-    transition:
-      transform var(--cal-control-dur) var(--cal-control),
-      background-color 140ms ease,
-      color 140ms ease;
-  }
-  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-slot="sidebar-footer"]) button:active {
-    transform: scale(0.95);
-  }
-
-  /* Smooth theme color switch + inset layout spring across primary shell surfaces. */
-  [data-slot="sidebar-wrapper"],
-  [data-slot="sidebar-inner"],
-  [data-slot="sidebar-inset"],
-  [data-chat-header] {
-    transition-property: background-color, border-color, color, margin, border-radius, box-shadow;
-    transition-duration: 200ms, 200ms, 160ms, var(--cal-layout-dur), var(--cal-layout-dur), 200ms;
-    transition-timing-function: ease, ease, ease, var(--cal-layout), var(--cal-layout), ease;
+    animation: cal-cell-in var(--cal-fold) var(--cal-spring) backwards;
   }
 }
