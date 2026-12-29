@@ -696,8 +696,12 @@ svg.lucide:not(.cal-icon) {
 .cal-strip-row {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 6px var(--sidebar-content-inset) 0;
+  gap: 4px;
+  padding: 8px var(--sidebar-content-inset) 0;
+}
+/* With no profile made there is nothing to switch; the title's menu makes the first one. */
+.cal-strip-row[data-empty] {
+  display: none;
 }
 .cal-strip {
   position: relative;
@@ -705,7 +709,7 @@ svg.lucide:not(.cal-icon) {
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   overflow: clip;
 }
 .cal-strip button,
@@ -715,9 +719,9 @@ svg.lucide:not(.cal-icon) {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   cursor: pointer;
   color: var(--sidebar-muted-foreground);
 }
@@ -744,10 +748,89 @@ svg.lucide:not(.cal-icon) {
 .cal-strip-pill {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--sidebar-row-active);
+}
+
+[data-slot="sidebar-footer"] [data-size="icon"][data-popup-open] {
+  background: var(--sidebar-row-hover);
+  color: var(--sidebar-foreground);
+}
+
+/* Every provider's limits, from the one usage icon */
+.cal-usage {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cal-usage section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 10px 12px;
+}
+.cal-usage section + section,
+.cal-usage > button {
+  border-top: 1px solid var(--cal-hairline);
+}
+.cal-usage h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 530;
+}
+.cal-usage-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+.cal-usage-meter small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.cal-usage-meter b {
+  margin-inline-start: auto;
+  font-weight: 500;
+}
+.cal-usage-meter > i {
+  flex-basis: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.cal-usage-meter > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--foreground) 70%, transparent);
+}
+[data-low="warning"] {
+  --cal-low: var(--warning);
+}
+[data-low="error"] {
+  --cal-low: var(--error, var(--destructive));
+}
+g[data-low],
+.cal-usage-meter[data-low] b {
+  color: var(--cal-low);
+}
+.cal-usage-meter[data-low] > i > i {
+  background: var(--cal-low);
+}
+.cal-usage > button {
+  padding: 9px 10px 5px;
+  text-align: start;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.cal-usage > button:hover {
+  color: var(--foreground);
 }
 .cal-strip[data-dots] button:not([aria-current]) {
   flex: 0 1 16px;
@@ -1524,6 +1607,7 @@ svg.lucide:not(.cal-icon) {
       filter var(--cal-fold) var(--cal-spring);
   }
   .cal-pill-chevron,
+  [data-sidebar-row^="shelf:"] > svg:last-child,
   .cal-switch > svg:last-child {
     transition: rotate var(--cal-fold) var(--cal-spring);
   }

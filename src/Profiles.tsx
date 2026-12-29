@@ -145,7 +145,7 @@ export function ProfileStrip({
     pager.rest();
     const stopResize = observeResize(strip, () => {
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setFits(Math.floor(strip.clientWidth / (rem * 1.875)));
+      setFits(Math.floor(strip.clientWidth / (rem * 2.25)));
       pager.rest();
     });
     return () => {
@@ -157,7 +157,7 @@ export function ProfileStrip({
   }, []);
 
   return (
-    <div className="cal-strip-row">
+    <div className="cal-strip-row" data-empty={pages.length === 1 || undefined}>
       <div ref={stripRef} className="cal-strip" role="group" aria-label="Profiles" data-dots={pages.length > fits || undefined}>
         <i className="cal-strip-pill" aria-hidden />
         {pages.map((page, i) => (

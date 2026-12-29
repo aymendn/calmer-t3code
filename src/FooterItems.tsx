@@ -2,6 +2,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 
 import { observeResize } from "~/lib/observeResize";
+import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { SidebarMenuButton, SidebarMenuItem } from "~/components/ui/sidebar";
@@ -17,12 +18,26 @@ export interface FooterItem {
   readonly detail?: string;
   /** Has a dot of its own, which the menu button takes over while the item is inside. */
   readonly notice?: boolean;
+  /** Opens on hover or click in place of the item's own action. */
+  readonly panel?: (close: () => void) => ReactNode;
   /** Higher leaves the row first. */
   readonly yields: number;
 }
 
-/** The sidebar footer's icons. Those that don't fit move into a menu instead of holding the width. */
-export function FooterItems({ items }: { readonly items: readonly FooterItem[] }) {
+/**
+ * The sidebar footer's icons. When they don't all fit, the usage rings become one icon first; only
+ * then does anything move into a menu.
+ */
+export function FooterItems({
+  items: links,
+  usage,
+  combined,
+}: {
+  readonly items: readonly FooterItem[];
+  readonly usage: readonly FooterItem[];
+  /** One icon that stands for all of `usage`. */
+  readonly combined: FooterItem | null;
+}) {
   const [fits, setFits] = useState(Number.POSITIVE_INFINITY);
   const measure = useCallback((row: HTMLLIElement | null) => {
     if (!row) return;
@@ -32,6 +47,7 @@ export function FooterItems({ items }: { readonly items: readonly FooterItem[] }
       setFits(Math.floor((row.clientWidth + rem / 4) / (rem * 2.25)));
     });
   }, []);
+  const items = [...links, ...(combined && links.length + usage.length > fits ? [combined] : usage)];
   const leaving =
     items.length <= fits
       ? []
@@ -44,7 +60,7 @@ export function FooterItems({ items }: { readonly items: readonly FooterItem[] }
           .filter((item) => !leaving.includes(item))
           .map((item) => (
             <SidebarMenuItem key={item.key} className="shrink-0">
-              <SharedTooltipTrigger
+              {item.panel ? <PanelItem item={item} panel={item.panel} /> : <SharedTooltipTrigger
                 side="top"
                 render={
                   <SidebarMenuButton aria-label={item.label} onClick={item.onClick} size="icon">
@@ -52,7 +68,7 @@ export function FooterItems({ items }: { readonly items: readonly FooterItem[] }
                   </SidebarMenuButton>
                 }
                 label={item.tooltip ?? item.label}
-              />
+              />}
             </SidebarMenuItem>
           ))}
         {inside.length > 0 ? (
@@ -80,5 +96,26 @@ export function FooterItems({ items }: { readonly items: readonly FooterItem[] }
         ) : null}
       </ul>
     </li>
+  );
+}
+
+function PanelItem({ item, panel }: { readonly item: FooterItem; readonly panel: NonNullable<FooterItem["panel"]> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        openOnHover
+        delay={150}
+        closeDelay={150}
+        render={
+          <SidebarMenuButton aria-label={item.detail ? `${item.label}, ${item.detail}` : item.label} size="icon">
+            {item.icon}
+          </SidebarMenuButton>
+        }
+      />
+      <PopoverPopup side="top" align="start" padding="none" width="sm" aria-label={item.label} initialFocus={false}>
+        {panel(() => setOpen(false))}
+      </PopoverPopup>
+    </Popover>
   );
 }

@@ -115,6 +115,13 @@ function Half({ d, remaining }: { readonly d: string; readonly remaining: number
   );
 }
 
+function nextReset(window: LimitPoolWindow) {
+  return window.members
+    .map((member) => member.window)
+    .filter((candidate) => candidate.resetsAt !== undefined)
+    .sort((a, b) => Date.parse(a.resetsAt ?? "") - Date.parse(b.resetsAt ?? ""))[0];
+}
+
 function Row({
   name,
   window,
@@ -127,10 +134,7 @@ function Row({
   const gt = useGT();
   const m = useMessages();
   if (!window) return null;
-  const reset = window.members
-    .map((member) => member.window)
-    .filter((candidate) => candidate.resetsAt !== undefined)
-    .sort((a, b) => Date.parse(a.resetsAt ?? "") - Date.parse(b.resetsAt ?? ""))[0];
+  const reset = nextReset(window);
   const resetText = reset ? formatResetsIn(reset, now, m, "in") : null;
   return (
     <div className="tabular-nums">
@@ -175,18 +179,80 @@ function ProviderMark({ summary }: { readonly summary: UsageSummary }) {
   }
 }
 
+const lowTone = (left: number) => (left <= 10 ? "error" : left <= 20 ? "warning" : undefined);
+
+/** One arc per provider, each as full as its tightest limit. */
+function CombinedRing({ values }: { readonly values: readonly number[] }) {
+  const turn = 360 / values.length;
+  const length = ((turn - 24) / 360) * 2 * Math.PI * RADIUS;
+  return (
+    <svg aria-hidden viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-4">
+      {values.map((value, index) => {
+        const arc = {
+          cx: CENTER,
+          cy: CENTER,
+          r: RADIUS,
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: STROKE,
+          transform: `rotate(${index * turn - 90 + 12} ${CENTER} ${CENTER})`,
+        };
+        return (
+          <g key={index} data-low={lowTone(value)}>
+            <circle {...arc} strokeOpacity={0.25} strokeDasharray={`${length} 999`} />
+            {value > 0 ? <circle {...arc} strokeDasharray={`${(value / 100) * length} 999`} /> : null}
+          </g>
+        );
+      })}
+      <circle cx={CENTER} cy={CENTER} r={3} fill="currentColor" />
+    </svg>
+  );
+}
+
+function PanelMeter({
+  name,
+  window,
+  now,
+}: {
+  readonly name: string;
+  readonly window: LimitPoolWindow | undefined;
+  readonly now: number;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  if (!window) return null;
+  const left = Math.round(Math.max(0, Math.min(100, window.remainingPercent)));
+  const reset = nextReset(window);
+  const resetText = reset ? formatResetsIn(reset, now, m) : null;
+  return (
+    <div className="cal-usage-meter" data-low={lowTone(left)}>
+      <span>{name}</span>
+      {resetText ? <small>{resetText}</small> : null}
+      <b>{gt`${{ remaining: left }}% left`}</b>
+      <i aria-hidden>
+        <i style={{ width: `${left}%` }} />
+      </i>
+    </div>
+  );
+}
+
+const tightest = ({ session, weekly }: UsageSummary) =>
+  Math.min(session?.remainingPercent ?? 100, weekly?.remainingPercent ?? 100);
+
 /** ChatGPT-style meter: the top half is the session window, the bottom half the weekly one. */
-export function useUsageItems(onClick: () => void): FooterItem[] {
+export function useUsageItems(onClick: () => void): {
+  readonly usage: readonly FooterItem[];
+  readonly combined: FooterItem | null;
+} {
   const gt = useGT();
   const { summaries, now } = useSidebarUsage();
-  return summaries.map((summary, index) => {
+  const usage = summaries.map((summary): FooterItem => {
     const { session, weekly } = summary;
-    const tightest = Math.min(session?.remainingPercent ?? 100, weekly?.remainingPercent ?? 100);
     return {
       key: `usage:${summary.driver}`,
       label: gt`${{ provider: summary.label }} usage`,
-      detail: gt`${{ remaining: Math.round(tightest) }}% left`,
-      yields: index,
+      detail: gt`${{ remaining: Math.round(tightest(summary)) }}% left`,
+      yields: 12,
       onClick,
       icon: (
         <svg aria-hidden viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-4">
@@ -204,4 +270,42 @@ export function useUsageItems(onClick: () => void): FooterItem[] {
       ),
     };
   });
+  if (summaries.length < 2) return { usage, combined: null };
+  const values = summaries.map(tightest);
+  return {
+    usage,
+    combined: {
+      key: "usage",
+      label: gt`Usage`,
+      detail: gt`${{ remaining: Math.round(Math.min(...values)) }}% left`,
+      yields: 12,
+      onClick,
+      icon: <CombinedRing values={values} />,
+      panel: (close) => (
+        <div className="cal-usage">
+          {summaries.map((summary) => (
+            <section key={summary.driver} aria-label={summary.label}>
+              <h3>
+                <svg aria-hidden viewBox={`${LOGO_AT} ${LOGO_AT} ${LOGO} ${LOGO}`} width={14} height={14}>
+                  <ProviderMark summary={summary} />
+                </svg>
+                {summary.label}
+              </h3>
+              <PanelMeter name={gt`Session`} window={summary.session} now={now} />
+              <PanelMeter name={gt`Weekly`} window={summary.weekly} now={now} />
+            </section>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              onClick();
+            }}
+          >
+            {gt`Open usage`}
+          </button>
+        </div>
+      ),
+    },
+  };
 }
