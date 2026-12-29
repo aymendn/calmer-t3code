@@ -66,6 +66,7 @@ const descriptor = {
   environmentId: ENVIRONMENT_ID,
   label: "Render scenarios",
   platform: { os: "linux", arch: "x64" },
+  ...(globalThis as any).CAL_MACHINE,
   // A matching version, since a mismatch adds an update banner a typical user never sees.
   serverVersion: APP_VERSION,
   orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
@@ -637,7 +638,7 @@ export function installFakeEnvironment(
   baseServerConfig = {
     ...makeServerConfig(
       options?.providers ?? [CODEX_PROVIDER],
-      fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
+      (globalThis as any).CAL_ISSUES === true || fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
       options?.settings,
       options?.scratchWorkspaceRoot,
     ),

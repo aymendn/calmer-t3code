@@ -13,7 +13,7 @@ Your threads, agents and settings stay as they are.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dark.webp">
-  <img src="docs/light.webp" alt="A thread in Calmer. The sidebar groups threads by project, and the context used, branch and changes sit below the message box.">
+  <img src="docs/light.webp" alt="A thread in Calmer. The sidebar groups threads by project and marks the ones that are working, done or waiting for you. Branch, limits and context sit beside the chat.">
 </picture>
 
 <br>
@@ -41,12 +41,12 @@ Your threads, agents and settings stay as they are.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/context.webp" alt="The context ring is open and shows 84k of 200k tokens used.">
+      <img src="docs/context.webp" alt="The context ring is open and shows 118k of 200k tokens used.">
       <h3>Context in view</h3>
       <p>Tokens used, branch and changes sit below the message box. Hover the ring for details.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/usage.webp" alt="Hovering a usage ring in the sidebar shows how much of the Codex session and weekly limits is left.">
+      <img src="docs/usage.webp" alt="Hovering the usage ring in the sidebar shows how much of the Claude and Codex session and weekly limits is left.">
       <h3>Usage at a glance</h3>
       <p>Small rings in the sidebar show how much of each agent's limit is left, and when it resets.</p>
     </td>

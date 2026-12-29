@@ -8,7 +8,7 @@ A pixel C made of glass, on an almost black tile.
 | `calmer-small.svg` | The flat icon for sizes under 48 pixels. `src/CalmerIcon.tsx` draws the same one in the sidebar |
 | `glass.mjs` | Draws the glass icon, and the two other versions we designed |
 | `render.mjs` | Writes every icon file (`npm run icons`) |
-| `screenshots.mjs` | Crops the images for the main README (`npm run screenshots`) |
+| `screenshots.mjs` | Rounds the corners of the images for the main README (`npm run screenshots`) |
 | `public/` | The icon files that go into the app |
 
 ## The look
