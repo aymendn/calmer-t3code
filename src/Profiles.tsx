@@ -1,4 +1,5 @@
-import { ChartNoAxesColumn, ChevronDown, LayoutGrid, Pencil, Plus } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChartNoAxesColumn, ChevronDown, Clock, LayoutGrid, Pencil, Plus } from "lucide-react";
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 
 import { showContextMenuFallback } from "~/contextMenuFallback";
@@ -6,6 +7,7 @@ import { ProjectIconGlyph } from "~/components/ProjectFavicon";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { useSidebarMobile } from "~/components/ui/sidebar";
 import { observeResize } from "~/lib/observeResize";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { ALL, activeProfile, createPager, type PagerView, type Profile, saveProfiles, useProfiles } from "./profilePages";
@@ -65,6 +67,8 @@ export function ProfileHeader({
   readonly threads: readonly { createdAt: string }[];
 }) {
   const [activity, setActivity] = useState(false);
+  const navigate = useNavigate();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const { active } = useSidebarProfiles(projects, selection);
   const label =
     active?.name ??
@@ -96,12 +100,22 @@ export function ProfileHeader({
                 <Plus />
                 {active ? "New profile" : "Save as profile"}
               </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                onClick={() => {
+                  if (isMobile) setOpenMobile(false);
+                  void navigate({ to: "/settings/scheduled-tasks" });
+                }}
+              >
+                <Clock />
+                Automations
+              </MenuItem>
             </MenuPopup>
           </Menu>
         </div>
       </div>
       <Popover open={activity} onOpenChange={setActivity}>
-        <PopoverTrigger className="cal-chart" aria-label="Thread activity" title="Thread activity">
+        <PopoverTrigger className="cal-chart" data-cal-quiet="" aria-label="Thread activity" title="Thread activity">
           <ChartNoAxesColumn size={16} strokeWidth={1.6} />
         </PopoverTrigger>
         <PopoverPopup align="start" width="md" padding="none">

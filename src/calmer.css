@@ -23,7 +23,7 @@
 
   --cal-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --cal-hairline-strong: color-mix(in srgb, var(--foreground) 20%, transparent);
-  --cal-panel-border: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --cal-panel-border: color-mix(in srgb, var(--foreground) 6%, transparent);
   --cal-surface-raised: var(--app-theme-surface-raised, var(--card));
   /* Shadows are the theme's own background gone dark, so they sit in its hue instead of black. */
   --cal-shade: color-mix(in srgb, var(--foreground) 80%, black);
@@ -35,7 +35,8 @@
     0 0 0 0.5px color-mix(in srgb, var(--foreground) 14%, transparent),
     0 4px 8px color-mix(in srgb, var(--cal-shade) 7%, transparent),
     0 8px 16px color-mix(in srgb, var(--cal-shade) 4%, transparent);
-  --cal-gap: 8px;
+  --cal-gap: 5px;
+  --thread-details-panel-width: 14.5rem;
   --cal-radius: 10px;
   /* Inside a card, so its header lines up with the window's own title bar controls. */
   --cal-window-bar: var(--workspace-topbar-height);
@@ -140,7 +141,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     padding-top: var(--cal-topbar);
   }
 
-  /* On a chat the card is the chat and its docked details, so the side panel can be a card of its own. */
+  /* On a chat the card is the chat alone, so the side panel can be a card of its own. */
   [data-slot="sidebar-inset"]:has([data-chat-header]) {
     background: transparent;
     border-color: transparent;
@@ -187,67 +188,6 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   [data-cal-card] ~ [data-preview-panel-mode="inline"] > :last-child > div {
     --workspace-topbar-height: var(--cal-topbar);
     --chat-header-height: var(--cal-topbar) !important;
-  }
-
-  /* Thread details with room to spare: part of the content, behind one vertical line. */
-  [data-cal-dock] {
-    width: 0;
-    flex: none;
-    overflow: clip;
-  }
-  [data-cal-dock][data-open] {
-    width: var(--thread-details-panel-width);
-  }
-  [data-cal-dock] > aside {
-    position: relative;
-    display: grid;
-    width: var(--thread-details-panel-width);
-    height: 100%;
-    grid-template-rows: var(--cal-topbar) minmax(0, 1fr);
-    border-left: 1px solid var(--cal-panel-border);
-    outline: none;
-  }
-  /* The window's panel buttons sit at the end of this row. A drag region under them would take
-     their clicks, so only the part before them moves the window. */
-  .cal-dock-title {
-    display: flex;
-    padding-right: 7.25rem;
-    color: var(--foreground);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .cal-dock-title > span {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    padding-left: 18px;
-  }
-  .cal-dock-resizer {
-    position: absolute;
-    inset: 0 auto 0 -1px;
-    z-index: 2;
-    width: 9px;
-    outline: none;
-    cursor: col-resize;
-    touch-action: none;
-    -webkit-app-region: no-drag;
-  }
-  .cal-dock-resizer::after {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 1px;
-    background: transparent;
-    content: "";
-  }
-  .cal-dock-resizer:is(:hover, :focus-visible, [data-dragging])::after {
-    background: var(--cal-hairline-strong);
-  }
-  [data-cal-dock][data-resizing] {
-    transition: none !important;
-  }
-  [data-chat-column]:has(~ [data-cal-dock][data-open]) [data-chat-header] .pr-24 {
-    padding-right: 0;
   }
 
   .fixed[data-workspace-titlebar-controls] {
@@ -308,6 +248,53 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 }
 [data-thread-details-card].dropdown-glass .ring-background {
   --tw-ring-color: var(--popover);
+}
+[data-thread-find-bar] {
+  --thread-details-panel-width: 17.5rem;
+}
+/* A side note: small and faint beside the chat, itself once the pointer or the keyboard is on it. */
+@media (pointer: fine) {
+  [data-thread-details-unit] {
+    padding: 6px;
+  }
+  [data-thread-details-card] :is(.h-8, .sm\:h-8) {
+    height: 26px;
+  }
+  [data-thread-details-card] :is(.min-h-8) {
+    min-height: 26px;
+  }
+  [data-thread-details-card] :is(button, span, a, div, small, b) {
+    font-size: 12px;
+    font-weight: 440;
+  }
+  [data-cal-compactable] > button {
+    top: 1px;
+  }
+  [data-thread-details-card] .py-2.gap-y-2 {
+    row-gap: 6px;
+    padding-block: 5px;
+  }
+  [data-thread-details-card] :is(svg.size-4, svg.size-4\.5) {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-thread-details-card]:not(:hover, :has(:focus-visible, [data-popup-open])) > * {
+    opacity: 0.7;
+  }
+  [data-thread-details-panel="inline"] > [data-thread-details-card]:not(:hover, :has(:focus-visible, [data-popup-open])) > * {
+    opacity: 0.45;
+  }
+  [data-thread-details-panel="inline"] > [data-thread-details-card]:not(:hover, :has(:focus-visible, [data-popup-open])) {
+    background: transparent;
+    backdrop-filter: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-thread-details-panel="inline"] > [data-thread-details-card]:not(:hover, :has(:focus-visible, [data-popup-open])) :is([data-thread-details-unit], section) {
+    border-color: transparent;
+  }
 }
 /* Actions that belong to a row sit at its end, as icons. Their names stay for screen readers. */
 [data-cal-compactable] > div > * > :nth-child(2) {
@@ -372,7 +359,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin-bottom: 12px;
+  margin-bottom: 22px;
 }
 [data-app-sidebar] .cal-nav-row,
 [data-app-sidebar] .cal-nav-search {
@@ -438,7 +425,25 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 }
 [data-testid="sidebar-row-folder"] .tabular-nums .text-xs {
   font-size: 12px;
-  opacity: 0.75;
+  opacity: 0.55;
+}
+/* Titles lead. What serves them stays faint, or away, until the pointer comes near. */
+[data-sidebar-row^="shelf:"] > :not(:first-child) {
+  opacity: 0.6;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-app-sidebar] [data-cal-quiet]:not(:focus-visible, [aria-expanded="true"], [data-popup-open]) {
+    opacity: 0;
+  }
+  [data-slot="sidebar-group"]:has(> .cal-profiles):hover [data-cal-quiet] {
+    opacity: 1 !important;
+  }
+  [data-slot="sidebar-footer"] [data-size="icon"]:not(:hover, :focus-visible, [data-popup-open]) > svg {
+    opacity: 0.65;
+  }
+  :is([data-workspace-titlebar-controls], [data-sidebar-control]) button:not(:hover, :focus-visible, [aria-pressed="true"], [data-popup-open]) svg {
+    opacity: 0.5;
+  }
 }
 [data-cal-status="working"] :is(path, circle) {
   stroke-width: 1.4;
@@ -592,6 +597,34 @@ svg.lucide:not(.cal-icon) {
   background: none;
   backdrop-filter: none;
 }
+/* Context fills beside the model; what changed sits after its branch. */
+.cal-context svg {
+  width: 16px !important;
+  height: 16px !important;
+  rotate: -90deg;
+}
+.cal-context circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+.cal-context circle:first-child {
+  opacity: 0.25;
+}
+.cal-context[data-low] circle:last-child {
+  stroke: var(--cal-low);
+}
+.cal-changes {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.cal-changes:not(:hover, :focus-visible) > span {
+  opacity: 0.75;
+}
+.cal-usage > button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
 [data-composer-banner-surface]::before {
   border-top-left-radius: var(--cal-radius);
   border-top-right-radius: var(--cal-radius);
@@ -641,7 +674,7 @@ svg.lucide:not(.cal-icon) {
 .cal-profiles {
   gap: 4px;
   height: 28px;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 /* The list below brings its own top margin. */
 [data-slot="sidebar-group"]:has(> .cal-profiles) {
@@ -790,7 +823,7 @@ svg.lucide:not(.cal-icon) {
   gap: 6px 8px;
   color: color-mix(in srgb, var(--foreground) 80%, transparent);
 }
-.cal-usage-meter small {
+.cal-usage small {
   font-size: 12px;
   color: var(--muted-foreground);
 }
@@ -1372,16 +1405,6 @@ g[data-low],
     opacity: 0.5;
   }
   /* Not while the page first settles; ChatView marks the dock ready after that. */
-  [data-panel-animations="true"] [data-cal-dock][data-ready] {
-    transition: width var(--panel-animation-duration) var(--cal-spring);
-  }
-  [data-panel-animations="true"] [data-cal-dock] > aside {
-    transition: opacity var(--panel-animation-duration) var(--cal-spring);
-  }
-  [data-cal-dock]:not([data-open]) > aside {
-    opacity: 0;
-  }
-  /* A closing panel's contents fade only over the last of its travel (panel-motion.ts). */
   [data-panel-animations="true"] [data-cal-card] ~ [data-preview-panel-mode="inline"] > :last-child {
     transition: opacity 32ms linear;
   }
@@ -1585,6 +1608,24 @@ g[data-low],
   }
   .cal-pill-spinner {
     animation: cal-spin 0.85s linear infinite;
+  }
+  [data-thread-details-card],
+  [data-thread-details-card] :is([data-thread-details-unit], section) {
+    transition:
+      background-color 160ms ease-out,
+      border-color 160ms ease-out,
+      box-shadow 160ms ease-out;
+  }
+  [data-thread-details-card] > * {
+    transition: opacity 160ms ease-out;
+  }
+  [data-thread-details-panel="inline"] {
+    animation: cal-view-enter var(--cal-pop) ease-out;
+  }
+  [data-cal-quiet],
+  [data-slot="sidebar-footer"] [data-size="icon"] > svg,
+  :is([data-workspace-titlebar-controls], [data-sidebar-control]) button svg {
+    transition: opacity 160ms ease-out;
   }
   .cal-folder-chevron {
     transition:

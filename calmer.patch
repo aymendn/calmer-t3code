@@ -295,7 +295,7 @@ index 71f3882a..c377f2ec 100644
    current: T,
  ): T {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b36873a6..c8f6d19f 100644
+index b36873a6..c87a07d9 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -54,6 +54,7 @@ import {
@@ -314,7 +314,15 @@ index b36873a6..c8f6d19f 100644
    selectConversationRows,
    selectHasDeferredTurnWork,
    selectPendingBackgroundTasks,
-@@ -428,6 +430,7 @@ import {
+@@ -265,6 +267,7 @@ import {
+   useThreadHandoffBannerItem,
+ } from "./chat/ThreadHandoffBanner";
+ import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
++import { ComposerChanges } from "../calmer/ComposerMeta";
+ import { ComposerContextPermissions } from "./ComposerContextPermissions";
+ import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
+ import { isEditableFocused } from "../lib/editableFocus";
+@@ -428,6 +431,7 @@ import {
  } from "./chat/ProviderStatusBanner";
  import {
    getThreadErrorBannerKey,
@@ -322,7 +330,7 @@ index b36873a6..c8f6d19f 100644
    isThreadErrorBannerDismissedForSession,
    shouldShowThreadErrorBanner,
  } from "./chat/ThreadErrorBanner";
-@@ -436,6 +439,9 @@ import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullReq
+@@ -436,6 +440,9 @@ import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullReq
  import { useProactivePanels } from "../hooks/useProactivePanels";
  import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
@@ -332,7 +340,7 @@ index b36873a6..c8f6d19f 100644
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
  import { ComposerSurface } from "./chat/ComposerSurface";
-@@ -503,6 +509,7 @@ import {
+@@ -503,6 +510,7 @@ import {
  } from "./ChatView.logic";
  
  const EMPTY_PROVIDERS: ServerProvider[] = [];
@@ -340,7 +348,7 @@ index b36873a6..c8f6d19f 100644
  const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
    "preparing",
    "queued",
-@@ -785,6 +792,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -785,6 +793,10 @@ export default function ChatView(props: ChatViewProps) {
      routeThreadDetailRef,
      selectConversationRows,
    );
@@ -351,7 +359,7 @@ index b36873a6..c8f6d19f 100644
    const serverCompactionRows = useQuietThreadVisibleTurnItemsValue(
      routeThreadDetailRef,
      selectCompactionRows,
-@@ -1286,7 +1297,16 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1286,7 +1298,16 @@ export default function ChatView(props: ChatViewProps) {
      snoozedUntil: activeThreadShell?.snoozedUntil,
    });
    const timelineThreadError =
@@ -369,14 +377,6 @@ index b36873a6..c8f6d19f 100644
        ? null
        : visibleThreadError;
  
-@@ -1374,6 +1394,7 @@ export default function ChatView(props: ChatViewProps) {
-     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
-   const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
-   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
-+  const [detailsDock, setDetailsDock] = useState<HTMLElement | null>(null);
-   const [chatCanvasStore] = useState(createChatCanvasStore);
- 
-   const latestRunSettled = isLatestRunSettled(activeLatestRun, activeRuntime);
 @@ -1735,6 +1756,14 @@ export default function ChatView(props: ChatViewProps) {
    const [heldApprovalRequestIds, setHeldApprovalRequestIds] = useState<ReadonlySet<string>>(
      () => new Set(),
@@ -392,29 +392,7 @@ index b36873a6..c8f6d19f 100644
    const onHeldRequestIdsChange = useStableCallback((requestIds: ReadonlySet<string>) => {
      setHeldApprovalRequestIds((current) => (shallow(current, requestIds) ? current : requestIds));
    });
-@@ -2364,10 +2393,6 @@ export default function ChatView(props: ChatViewProps) {
-       ? activePreviewMiniPlayer
-       : null;
-   const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
--  const detailsCardThread = embedded ? null : activeThreadRef;
--  const threadPanelInlineOpen = useRightPanelStore((state) =>
--    selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
--  );
-   // Selects only the mode, so canvas resizes rerender the chat view only when the
-   // card switches presentation.
-   const threadPanelPresentation = useStore(
-@@ -2375,10 +2400,7 @@ export default function ChatView(props: ChatViewProps) {
-     (state) =>
-       resolveChatCanvasModel({
-         measurements: selectCanvasMeasurements(state, rightPanelOpen),
--        detailsCardMeasurement: state.detailsCardMeasurement,
--        threadRef: detailsCardThread,
-         preview: canvasPreview,
--        detailsCardInlineOpen: threadPanelInlineOpen,
-       }).detailsCardMode,
-   );
-   const threadPanelOpen = useRightPanelStore((state) =>
-@@ -3946,6 +3968,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3946,6 +3975,9 @@ export default function ChatView(props: ChatViewProps) {
    ]);
  
    const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
@@ -424,7 +402,7 @@ index b36873a6..c8f6d19f 100644
    const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
    const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
    // The queue control is mounted for every server thread but joins the footer only while it shows
-@@ -4197,6 +4222,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4197,6 +4229,13 @@ export default function ChatView(props: ChatViewProps) {
          <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
        )}
        {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
@@ -438,15 +416,7 @@ index b36873a6..c8f6d19f 100644
        <div
          className={cn(
            "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
-@@ -4276,7 +4308,6 @@ export default function ChatView(props: ChatViewProps) {
-             }}
-             store={chatCanvasStore}
-             rightPanelOpen={rightPanelOpen}
--            threadRef={detailsCardThread}
-             preview={canvasPreview}
-             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
-             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
-@@ -4316,9 +4347,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4316,9 +4355,10 @@ export default function ChatView(props: ChatViewProps) {
                className="relative flex min-h-0 flex-1 flex-col bg-background"
              >
                <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
@@ -458,7 +428,7 @@ index b36873a6..c8f6d19f 100644
                    heldApprovalRequestIds={heldApprovalRequestIds}
                    respondingRequestIds={respondingRequestIds}
                    onRespondToApproval={onRespondToApprovalStable}
-@@ -4433,6 +4465,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4433,6 +4473,7 @@ export default function ChatView(props: ChatViewProps) {
                      ? {}
                      : { historyControls: threadHistoryControls })}
                  />
@@ -466,7 +436,7 @@ index b36873a6..c8f6d19f 100644
                </ThreadWorkspaceMutationIdProvider>
  
                {showScrollToBottom && !isThreadFindActive && (
-@@ -4496,6 +4529,50 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4496,6 +4537,50 @@ export default function ChatView(props: ChatViewProps) {
                          "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
                      )}
                    >
@@ -517,7 +487,7 @@ index b36873a6..c8f6d19f 100644
                      <ChildThreadApprovals
                        threadRef={activeThreadRef}
                        onOpenThread={onOpenRelatedThreadStable}
-@@ -4604,7 +4681,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4604,7 +4689,7 @@ export default function ChatView(props: ChatViewProps) {
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
@@ -526,7 +496,34 @@ index b36873a6..c8f6d19f 100644
                                  }
                                  resumeCompactionTokens={resumeCompactionTokens}
                                  keepFullHistory={keepFullHistory}
-@@ -4798,6 +4875,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4638,6 +4723,7 @@ export default function ChatView(props: ChatViewProps) {
+                                 activeThreadModelSelection={composerThreadModelSelection}
+                                 activeProjectId={activeProject?.id ?? null}
+                                 projectName={activeProject?.title}
++                                contextWindow={activeContextWindow}
+                                 compactThreadUnavailable={compactThreadUnavailable}
+                                 compactDisabled={compactDisabled}
+                                 resolvedTheme={resolvedTheme}
+@@ -4762,7 +4848,17 @@ export default function ChatView(props: ChatViewProps) {
+                                   }
+                                   availableEnvironments={logicalProjectEnvironments}
+                                   {...(isServerThread
+-                                    ? {}
++                                    ? isGitRepo && activeThreadRef && gitCwd
++                                      ? {
++                                          trailing: (
++                                            <ComposerChanges
++                                              threadRef={activeThreadRef}
++                                              cwd={gitCwd}
++                                              onOpen={openChangesFromThreadPanelStable}
++                                            />
++                                          ),
++                                        }
++                                      : {}
+                                     : {
+                                         trailing: (
+                                           <ComposerContextPermissions
+@@ -4798,6 +4894,7 @@ export default function ChatView(props: ChatViewProps) {
                      </div>
                      <div
                        aria-hidden
@@ -534,15 +531,7 @@ index b36873a6..c8f6d19f 100644
                        className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                      />
                    </div>
-@@ -4826,6 +4904,7 @@ export default function ChatView(props: ChatViewProps) {
-                 />
- 
-                 <ThreadDetailsPanelHost
-+                  dock={detailsDock}
-                   anchor={threadPanelPopoverAnchorRef}
-                   handle={threadPanelPopoverHandle}
-                   forceNewWorktree={multipleModelSelections !== null}
-@@ -4889,6 +4968,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4889,6 +4986,10 @@ export default function ChatView(props: ChatViewProps) {
                    onAddProjectScript={saveProjectScriptStable}
                    onUpdateProjectScript={updateProjectScriptStable}
                    onDeleteProjectScript={deleteProjectScriptStable}
@@ -553,11 +542,10 @@ index b36873a6..c8f6d19f 100644
                    usage={{
                      providerInstanceId: activeProviderInstanceId,
                      model: activeUsageModel,
-@@ -4931,6 +5014,8 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4931,6 +5032,7 @@ export default function ChatView(props: ChatViewProps) {
          ) : null}
        </div>
  
-+      {embedded ? null : <div ref={setDetailsDock} data-cal-dock />}
 +      </div>
        {rightPanelPresent && activeThreadRef && !embedded ? (
          <ChatRightPanel
@@ -1025,106 +1013,28 @@ index acfb38e6..e890d86f 100644
        className={cn(
          "mx-auto flex w-full flex-col gap-6 px-5 pt-6 pb-12 sm:px-6",
          WIDTH_CLASS[width],
-diff --git a/apps/web/src/components/chat/ChatCanvas.tsx b/apps/web/src/components/chat/ChatCanvas.tsx
-index f91b8135..04676258 100644
---- a/apps/web/src/components/chat/ChatCanvas.tsx
-+++ b/apps/web/src/components/chat/ChatCanvas.tsx
-@@ -9,9 +9,7 @@ import {
-   type ChatCanvasMeasurements,
-   type ChatCanvasStore,
- } from "./canvasStore";
--import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
- import { observeResize } from "../../lib/observeResize";
--import type { ScopedThreadRef } from "@t3tools/contracts/environment";
- 
- function panelWidthTransitions(element: HTMLElement) {
-   const panels = element
-@@ -56,7 +54,6 @@ function measureTransitionWidths(element: HTMLElement, transitions: CSSTransitio
- 
- export function ChatCanvas({
-   store,
--  threadRef,
-   preview,
-   composerOverlayElement,
-   detailsCardTopInset = 0,
-@@ -67,8 +64,6 @@ export function ChatCanvas({
-   store: ChatCanvasStore;
-   /** Beside the canvas, so it decides which remembered width the first layout uses. */
-   rightPanelOpen: boolean;
--  /** The thread whose details card sits on the canvas; other threads' measurements are stale. */
--  threadRef: ScopedThreadRef | null;
-   /** The thread's mini player while it renders on this canvas. */
-   preview: ChatCanvasPreview | null;
-   composerOverlayElement: HTMLElement | null;
-@@ -80,7 +75,6 @@ export function ChatCanvas({
-   const detailsCardWidthProbeRef = useRef<HTMLDivElement | null>(null);
-   const [timelineElement, registerTimeline] = useState<HTMLElement | null>(null);
-   const measurements = useStore(store, (state) => selectCanvasMeasurements(state, rightPanelOpen));
--  const detailsCardMeasurement = useStore(store, (state) => state.detailsCardMeasurement);
-   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes canvas, find bar and timeline resizes and writes the measurements to the canvas store
-   useLayoutEffect(() => {
-     const element = elementRef.current;
-@@ -93,11 +87,14 @@ export function ChatCanvas({
-     let disposed = false;
-     // Seeking forces layout, so it runs once when a transition starts, not every frame.
-     let transitionWidths:
--      | (NonNullable<ReturnType<typeof measureTransitionWidths>> &
-+      | (NonNullable<ReturnType<typeof measureTransitionWidths>> & { dockableWidth: number } &
-           NonNullable<ChatCanvasMeasurements["transition"]>)
-       | null = null;
-+    const column = element.closest<HTMLElement>("[data-chat-column]");
-+    const dock = column?.parentElement?.querySelector<HTMLElement>(":scope > [data-cal-dock]");
-     const measure = () => {
-       const width = element.clientWidth;
-+      const docked = dock?.getBoundingClientRect().width ?? 0;
-       const transitions = panelWidthTransitions(element);
-       if (
-         transitions.length !== (transitionWidths?.transitions.length ?? 0) ||
-@@ -109,6 +106,7 @@ export function ChatCanvas({
-         const previous = store.getState().measurements;
-         const settling = sampled && {
-           ...sampled,
-+          dockableWidth: sampled.endWidth + docked,
-           narrowestWidth: previous.transition
-             ? Math.min(sampled.narrowestWidth, previous.narrowestWidth ?? previous.width)
-             : sampled.narrowestWidth,
-@@ -147,6 +145,11 @@ export function ChatCanvas({
-             transition: { from: transitionWidths.from, endWidth: transitionWidths.endWidth },
-           }),
-           height: element.clientHeight,
-+          // Beside an open side panel the details float over the chat instead.
-+          dockableWidth: rightPanelOpen ? 0 : (transitionWidths?.dockableWidth ?? width + docked),
-+          dockHeight: column
-+            ? Math.round(column.getBoundingClientRect().bottom - canvasBounds.top)
-+            : element.clientHeight,
-           padding: Number.parseFloat(styles.paddingLeft),
-           maxChatWidth: Number.parseFloat(styles.width),
-           maxHtmlPreviewWidth: Number.parseFloat(getComputedStyle(htmlPreviewProbe).width),
-@@ -181,18 +184,7 @@ export function ChatCanvas({
-       stopObservingComposer?.();
-     };
-   }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
--  const detailsCardInlineOpen = useRightPanelStore((state) =>
--    threadRef === null
--      ? false
--      : selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "inline"),
--  );
--  const model = resolveChatCanvasModel({
--    measurements,
--    detailsCardMeasurement,
--    threadRef,
--    preview,
--    detailsCardInlineOpen,
--  });
-+  const model = resolveChatCanvasModel({ measurements, preview });
-   const context = {
-     container: model.container,
-     lane: model.lane,
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 4f2ecd00..ba340d29 100644
+index 4f2ecd00..8c756895 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -2722,17 +2722,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -325,6 +325,8 @@ import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react"
+ import { useNavigate } from "@tanstack/react-router";
+ import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
+ import { openAssistantCitation, sideChatParentId } from "../../lib/assistantCitationNavigation";
++import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
++import { ContextRing } from "../../calmer/ComposerMeta";
+ import { Button } from "../ui/button";
+ import { closeOpenPopups } from "../ui/open-popups";
+ import { Spinner } from "../ui/spinner";
+@@ -587,6 +589,7 @@ export interface ChatComposerProps {
+   activeProjectId: ProjectId | null;
+   projectName?: string | undefined;
+ 
++  contextWindow: ContextWindowSnapshot | null;
+   compactThreadUnavailable: boolean;
+   compactDisabled: boolean;
+ 
+@@ -2722,17 +2725,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
          }
          return;
        }
@@ -1142,6 +1052,18 @@ index 4f2ecd00..ba340d29 100644
        if (item.command === "secret") {
          const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
            expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+@@ -5554,6 +5546,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                   >
+                     {composerControls}
+                   </div>
++                  <ContextRing
++                    usage={props.contextWindow}
++                    onCompact={compactThreadUnavailable ? undefined : onCompactContext}
++                    compactDisabled={compactDisabled}
++                  />
+                   <ComposerFooterPrimaryActions
+                     // Stop state belongs to one thread; the composer stays mounted across threads.
+                     key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
 index 2e9d2f6a..fcf7774e 100644
 --- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
@@ -1280,154 +1202,6 @@ index 9eadd046..fd8e3eea 100644
                    rows
                  ) : (
                    <ThreadDetailsSection
-diff --git a/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx b/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
-index 850229c3..9f3f9d79 100644
---- a/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
-+++ b/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
-@@ -70,6 +70,7 @@ function Card({
-       >
-         <ThreadDetailsCard
-           threadRef={threadRef}
-+          dock={null}
-           anchor={fixture.anchor}
-           handle={fixture.handle}
-           contentKey={String(rows)}
-diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-index bfe69fd0..26435f17 100644
---- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
-+++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-@@ -1,4 +1,6 @@
- import { useGT } from "gt-react";
-+import { createPortal } from "react-dom";
-+import { DetailsResizer } from "../../calmer/DetailsResizer";
- import { workspaceAreaProps } from "../../lib/workspaceFocus";
- import {
-   useLayoutEffect,
-@@ -51,6 +53,7 @@ function compactRetainedWorkspaceHeight(element: HTMLElement) {
- 
- export function ThreadDetailsCard({
-   threadRef,
-+  dock,
-   anchor,
-   handle,
-   contentKey,
-@@ -58,6 +61,8 @@ export function ThreadDetailsCard({
-   children,
- }: {
-   threadRef: ScopedThreadRef;
-+  /** The column beside the chat that shows the details when there is room. */
-+  dock: HTMLElement | null;
-   anchor: RefObject<Element | null>;
-   handle: ReturnType<typeof PopoverCreateHandle>;
-   /** Changes when the set of rendered items changes, so cached heights are measured again. */
-@@ -102,6 +107,33 @@ export function ThreadDetailsCard({
-     panels.setThreadPanelOpen(threadRef, "popover", false);
-     panels.setThreadPanelOpen(threadRef, "inline", true);
-   }, [mode, popoverOpen, threadRef]);
-+  const docked = placement !== null && inlineOpen;
-+  // The contents leave with the closing dock instead of vanishing from it.
-+  const [dockFilled, setDockFilled] = useState(docked);
-+  if (docked && !dockFilled) setDockFilled(true);
-+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the dock element, and empties it once its closing transition ends
-+  useLayoutEffect(() => {
-+    if (!dock) return;
-+    let current = true;
-+    dock.toggleAttribute("data-open", docked);
-+    if (!docked) {
-+      const closing = dock.getAnimations().map((animation) => animation.finished);
-+      if (closing.length === 0) setDockFilled(false);
-+      else void Promise.allSettled(closing).then(() => current && setDockFilled(false));
-+    }
-+    return () => {
-+      current = false;
-+      dock.removeAttribute("data-open");
-+    };
-+  }, [dock, docked]);
-+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- lets the dock animate only once the page has painted
-+  useLayoutEffect(() => {
-+    if (!dock) return;
-+    let frame = requestAnimationFrame(() => {
-+      frame = requestAnimationFrame(() => dock.setAttribute("data-ready", ""));
-+    });
-+    return () => cancelAnimationFrame(frame);
-+  }, [dock]);
-   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
-   const { environmentId, threadId } = threadRef;
-   // Re-measures when the density or measurement key changes, so each density's
-@@ -151,14 +183,13 @@ export function ThreadDetailsCard({
-     environmentId,
-     threadId,
-   ]);
--  const card = (
-+  const card = (inDock: boolean) => (
-     <div
-       className={cn(
--        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
--        mode === "popover" &&
--          "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
-+        "isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden",
-+        !inDock &&
-+          "dropdown-glass rounded-2xl max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
-       )}
--      style={placement ? { maxHeight: height } : undefined}
-       onContextMenu={onContextMenu}
-       data-thread-details-card
-     >
-@@ -196,27 +227,24 @@ export function ThreadDetailsCard({
-         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
-       }}
-     >
--      {placement && inlineOpen ? (
--        <aside
--          {...detailsArea}
--          data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
--          // Skip the return transition to avoid overlapping the rising preview.
--          className={cn(
--            "absolute z-20",
--            topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
--          )}
--          style={{
--            right: placement.right,
--            top: placement.y,
--            width: placement.width,
--            maxHeight: height,
--          }}
--          data-density={density}
--          data-thread-details-panel="inline"
--        >
--          {card}
--        </aside>
--      ) : null}
-+      {dock && dockFilled && !(mode === "popover" && popoverOpen)
-+        ? createPortal(
-+            <aside
-+              {...detailsArea}
-+              data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
-+              inert={!docked}
-+              data-density={density}
-+              data-thread-details-panel="inline"
-+            >
-+              <DetailsResizer dock={dock} />
-+              <div className="cal-dock-title">
-+                <span className="drag-region">{gt`Details`}</span>
-+              </div>
-+              {card(true)}
-+            </aside>,
-+            dock,
-+          )
-+        : null}
-       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
-           mounted, because its exit animation never finishes. Staying in the tree
-           lets it close cleanly when the card switches inline. */}
-@@ -240,7 +268,7 @@ export function ThreadDetailsCard({
-       >
-         {mode === "popover" ? (
-           <div data-density={density} data-thread-details-panel="popover">
--            {card}
-+            {card(false)}
-           </div>
-         ) : null}
-       </PopoverPopup>
 diff --git a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx b/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
 index a70e18ad..9b3353ed 100644
 --- a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
@@ -1441,31 +1215,10 @@ index a70e18ad..9b3353ed 100644
          <UsageRow
            label={gt({ context: "machine load row label" })`CPU`}
            fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
-diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
-index c390f00c..33302555 100644
---- a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
-+++ b/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
-@@ -362,6 +362,7 @@ function Panel({
-         }}
-       >
-         <ThreadDetailsPanel
-+          dock={fixture.anchor.current}
-           anchor={fixture.anchor}
-           handle={fixture.handle}
-           environmentId={threadRef.environmentId}
 diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
-index 9905562a..8d23312f 100644
+index 9905562a..cac01134 100644
 --- a/apps/web/src/components/chat/ThreadDetailsPanel.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
-@@ -57,7 +57,7 @@ import { Menu, MenuPopup } from "../ui/menu";
- 
- interface ThreadDetailsPanelProps extends Pick<
-   ComponentProps<typeof ThreadDetailsCard>,
--  "anchor" | "handle"
-+  "anchor" | "handle" | "dock"
- > {
-   forceNewWorktree?: boolean;
-   environmentId: EnvironmentId;
 @@ -98,6 +98,8 @@ interface ThreadDetailsPanelProps extends Pick<
    onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
    onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
@@ -1475,15 +1228,7 @@ index 9905562a..8d23312f 100644
    usage: ThreadDetailsUsageInput;
    taskList: TaskListPlan | null;
  }
-@@ -177,6 +179,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
-   return (
-     <ThreadDetailsCard
-       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
-+      dock={props.dock}
-       anchor={props.anchor}
-       handle={props.handle}
-       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
-@@ -230,11 +233,42 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -230,11 +232,42 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
            // Workspace modes follow the composer's rule, not this folder's own status.
            showGitControls: props.offersWorkspaceModes,
          } satisfies ComponentProps<typeof BranchToolbar>;
@@ -1526,7 +1271,7 @@ index 9905562a..8d23312f 100644
                badgeWorkspaceMode={!show.workspace}
              />
            ) : null,
-@@ -245,19 +279,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -245,19 +278,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                machineRowHidden={!show.environment}
              />
            ) : null,
@@ -1547,7 +1292,7 @@ index 9905562a..8d23312f 100644
            scripts:
              show.scripts && props.activeProjectScripts ? (
                <ProjectScriptsControl
-@@ -277,7 +299,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -277,7 +298,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
              show.branch || show.pullRequests ? (
                <>
                  {show.branch ? (
@@ -1561,7 +1306,7 @@ index 9905562a..8d23312f 100644
                  ) : null}
                  {show.pullRequests ? (
                    <>
-@@ -291,20 +318,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -291,20 +317,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                  ) : null}
                </>
              ) : null,
@@ -1583,7 +1328,7 @@ index 9905562a..8d23312f 100644
            repositories: show.repositories ? (
              <ThreadRepositorySections
                environmentId={props.environmentId}
-@@ -352,7 +366,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -352,7 +365,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
            ) : null,
            context:
              visible.context && props.usage.contextWindow ? (
@@ -2144,366 +1889,6 @@ index efe65684..a15a1321 100644
            }}
            onError={onError}
          />
-diff --git a/apps/web/src/components/chat/canvasStore.test.ts b/apps/web/src/components/chat/canvasStore.test.ts
-index 72715038..0e17b2c7 100644
---- a/apps/web/src/components/chat/canvasStore.test.ts
-+++ b/apps/web/src/components/chat/canvasStore.test.ts
-@@ -2,7 +2,6 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
- import { describe, expect, it } from "vite-plus/test";
- import {
-   createChatCanvasStore,
--  resolveCardLaneAnchor,
-   resolveChatCanvasModel,
-   type ChatCanvasMeasurements,
- } from "./canvasStore";
-@@ -25,145 +24,19 @@ const measurements = (width: number, height = 900): ChatCanvasMeasurements => ({
- });
- 
- describe("chat canvas model", () => {
--  it("shows the details card inline only where the canvas fits it beside the chat", () => {
--    const resolve = (width: number, narrowestWidth = width) =>
-+  it("docks the details only where they fit beside the chat", () => {
-+    const resolve = (width: number, dockableWidth = width) =>
-       resolveChatCanvasModel({
--        measurements: { ...measurements(width), narrowestWidth },
--        detailsCardMeasurement: null,
--        threadRef,
-+        measurements: { ...measurements(width), dockableWidth },
-         preview: null,
--        detailsCardInlineOpen: true,
-       }).detailsCardMode;
-     expect(resolve(1400)).toBe("inline");
-     expect(resolve(900)).toBe("popover");
-+    // Docking narrows the canvas, which must not undock them again.
-+    expect(resolve(800, 1080)).toBe("inline");
-     expect(resolve(1400, 900)).toBe("popover");
-   });
- 
--  it("gives a closed card the presentation it opens in beside a dragged preview", () => {
--    const resolve = (detailsCardInlineOpen: boolean, fullContentHeight: number | null = 400) =>
--      resolveChatCanvasModel({
--        measurements: measurements(1100, 300),
--        detailsCardMeasurement:
--          fullContentHeight === null ? null : { threadRef, width: 280, fullContentHeight },
--        threadRef,
--        preview: {
--          key: "browser:one",
--          width: 320,
--          position: { x: 760, y: 150 },
--          source: { width: 1600, height: 1000 },
--        },
--        detailsCardInlineOpen,
--      });
--    const closed = resolve(false);
--    expect(resolve(true).detailsCardMode).toBe("popover");
--    expect(closed.detailsCardMode).toBe("popover");
--    // A card that has never measured is assumed to fill its column until it does.
--    expect(resolve(false, null).detailsCardMode).toBe("popover");
--    // A closed card still leaves the chat lane and the preview where they were.
--    expect(closed.layout).toEqual(resolve(false, 0).layout);
--  });
--
--  describe("while a panel transition hides the open card", () => {
--    // Comfortable chat width; the card fits beside the chat from 1012 px.
--    const settled = (width: number, maxChatWidth = 736): ChatCanvasMeasurements => ({
--      ...measurements(width),
--      maxChatWidth,
--      maxHtmlPreviewWidth: 1152,
--    });
--    const transitioning = (
--      previous: ChatCanvasMeasurements,
--      endWidth: number,
--      width = previous.width,
--    ): ChatCanvasMeasurements => ({
--      ...previous,
--      width,
--      narrowestWidth: Math.min(previous.narrowestWidth ?? previous.width, endWidth),
--      transition: { from: resolveCardLaneAnchor(previous), endWidth },
--    });
--    const resolve = (canvas: ChatCanvasMeasurements) => {
--      const model = resolveChatCanvasModel({
--        measurements: canvas,
--        detailsCardMeasurement: null,
--        threadRef,
--        preview: null,
--        detailsCardInlineOpen: true,
--      });
--      // The inset the browser computes from the live width, here the measured one.
--      const liveInsetEnd: number = new Function(
--        "max",
--        "min",
--        "clamp",
--        `return ${model.chatLaneInsetEnd.replaceAll("100%", String(canvas.width)).replaceAll("px", "")}`,
--      )(Math.max, Math.min, (low: number, value: number, high: number) =>
--        Math.min(high, Math.max(low, value)),
--      );
--      return { chat: model.layout.chat, htmlPreview: model.layout.htmlPreview, liveInsetEnd };
--    };
--
--    it("matches the settled layout at both ends and lays out for the live width between", () => {
--      for (const maxChatWidth of [736, 1152]) {
--        for (const [from, to] of [
--          [1100, 996],
--          [996, 1100],
--          [1116, 576],
--          [576, 1116],
--          [1450, 910],
--          [1116, 860],
--          [944, 1200],
--        ] as const) {
--          const start = settled(from, maxChatWidth);
--          for (const end of [from, to]) {
--            const { chat, htmlPreview } = resolve(settled(end, maxChatWidth));
--            expect(resolve(transitioning(start, to, end))).toMatchObject({ chat, htmlPreview });
--          }
--          const low = Math.min(from, to);
--          const frames = Array.from(
--            { length: Math.floor(Math.abs(to - from) / 4) + 1 },
--            (_, step) => resolve(transitioning(start, to, low + step * 4)),
--          );
--          for (const frame of frames) {
--            expect(frame.liveInsetEnd).toBeCloseTo(frame.chat.insetEnd, 6);
--          }
--          // Neither the chat nor a wider HTML preview doubles back on the way.
--          for (const value of [
--            (frame: (typeof frames)[number]) => frame.chat.left,
--            (frame: (typeof frames)[number]) => frame.chat.width,
--            (frame: (typeof frames)[number]) => frame.htmlPreview.width,
--          ]) {
--            const steps = frames
--              .slice(1)
--              .map((frame, index) => value(frame) - value(frames[index]!));
--            expect(
--              steps.every((step) => step >= -1e-6) || steps.every((step) => step <= 1e-6),
--              `${maxChatWidth} px chat, ${from} to ${to}`,
--            ).toBe(true);
--          }
--        }
--      }
--    });
--
--    it("keeps the chat still while the panel slides past it", () => {
--      const opening = transitioning(settled(1116), 576, 936);
--      expect(resolve(opening).chat).toEqual({ left: 56, width: 736, insetStart: 0, insetEnd: 88 });
--    });
--
--    it("carries on from the interrupted frame when a transition is replaced", () => {
--      for (const [from, to, interruptedAt] of [
--        [1116, 576, 936],
--        [576, 1116, 936],
--        [1100, 996, 1040],
--        [996, 1100, 1040],
--      ] as const) {
--        const interrupted = transitioning(settled(from), to, interruptedAt);
--        const reversed = transitioning(interrupted, from);
--        expect(resolve(reversed)).toEqual(resolve(interrupted));
--        expect(resolve({ ...reversed, width: from })).toMatchObject({
--          chat: resolve(settled(from)).chat,
--        });
--      }
--    });
--  });
--
-   it("keeps state identity when a measurement repeats", () => {
-     const store = createChatCanvasStore();
-     store.getState().setMeasurements(measurements(1400), false);
-diff --git a/apps/web/src/components/chat/canvasStore.ts b/apps/web/src/components/chat/canvasStore.ts
-index 72546cd0..61c283f1 100644
---- a/apps/web/src/components/chat/canvasStore.ts
-+++ b/apps/web/src/components/chat/canvasStore.ts
-@@ -1,4 +1,3 @@
--import type { ScopedThreadRef } from "@t3tools/contracts/environment";
- import { createStore } from "zustand";
- import type { ThreadPanelPresentation } from "../../rightPanelLayout";
- import type { DetailsCardMeasurement } from "./ChatCanvasContext";
-@@ -33,6 +32,9 @@ export interface ChatCanvasMeasurements {
-     readonly endWidth: number;
-   };
-   readonly height: number;
-+  /** The room the chat and docked details share, once running panel transitions end. */
-+  readonly dockableWidth?: number;
-+  readonly dockHeight?: number;
-   readonly padding: number;
-   readonly maxChatWidth: number;
-   readonly maxHtmlPreviewWidth: number;
-@@ -86,6 +88,8 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements)
-   a.transition?.from.chatLeft === b.transition?.from.chatLeft &&
-   a.transition?.endWidth === b.transition?.endWidth &&
-   a.height === b.height &&
-+  a.dockableWidth === b.dockableWidth &&
-+  a.dockHeight === b.dockHeight &&
-   a.padding === b.padding &&
-   a.maxChatWidth === b.maxChatWidth &&
-   a.maxHtmlPreviewWidth === b.maxHtmlPreviewWidth &&
-@@ -148,105 +152,44 @@ export const selectCanvasMeasurements = (state: ChatCanvasStoreState, rightPanel
- 
- export function resolveChatCanvasModel({
-   measurements,
--  detailsCardMeasurement,
--  threadRef,
-   preview,
--  detailsCardInlineOpen,
- }: {
-   measurements: ChatCanvasMeasurements;
--  detailsCardMeasurement: DetailsCardMeasurement | null;
--  /** The thread whose details card sits on the canvas; other threads' measurements are stale. */
--  threadRef: ScopedThreadRef | null;
-   preview: ChatCanvasPreview | null;
--  detailsCardInlineOpen: boolean;
- }) {
-   const container = { width: measurements.width, height: measurements.height };
-   const { findBar } = measurements;
-   const detailsCardTopInset = findBar?.bottom ?? 0;
-   const lane = { padding: measurements.padding, minChatWidth: measurements.minChatWidth };
--  // The preview avoids where an open inline card would sit, whether or not a
--  // preview overlap has pushed the card itself into popover mode.
--  const preferredDetailsCard = resolveThreadDetailsCardLayout({
--    container,
--    narrowestWidth: measurements.narrowestWidth ?? measurements.width,
-+  // The details dock beside the chat card, so they take no room on the canvas itself. Whether they
-+  // fit is judged by the room the two share, which docking does not change.
-+  const detailsCardPlacement = resolveThreadDetailsCardLayout({
-+    container: {
-+      width: measurements.dockableWidth ?? measurements.width,
-+      height: measurements.dockHeight ?? measurements.height,
-+    },
-     width: measurements.detailsCardWidth,
-     lane,
-     frame: null,
--    topInset: detailsCardTopInset,
-   });
--  const measuredHeight =
--    threadRef !== null &&
--    detailsCardMeasurement !== null &&
--    detailsCardMeasurement.threadRef.environmentId === threadRef.environmentId &&
--    detailsCardMeasurement.threadRef.threadId === threadRef.threadId &&
--    detailsCardMeasurement.width === preferredDetailsCard?.width
--      ? detailsCardMeasurement.fullContentHeight
--      : null;
--  // Only the mini player uses detailsCard.bottom; reserve the card's lane immediately on thread
--  // switch when no preview is active so chat width stays steady until the card measures.
--  const detailsCard =
--    threadRef !== null &&
--    preferredDetailsCard &&
--    (measuredHeight === null ? preview === null : measuredHeight > 0)
--      ? {
--          left: preferredDetailsCard.x,
--          right: preferredDetailsCard.x + preferredDetailsCard.width,
--          bottom:
--            preferredDetailsCard.y + Math.min(measuredHeight ?? 0, preferredDetailsCard.height),
--        }
--      : null;
--  const resolveLayout = (card: typeof detailsCard) =>
--    resolveChatCanvasLayout({
--      container,
--      preview,
--      padding: measurements.padding,
--      maxChatWidth: measurements.maxChatWidth,
--      maxHtmlPreviewWidth: measurements.maxHtmlPreviewWidth,
--      minChatWidth: measurements.minChatWidth,
--      composerHeight: measurements.composerHeight,
--      detailsCard: card,
--      findBar,
--    });
--  const { layout, chatLaneInsetEnd } = reserveWaitingCardLane(
--    resolveLayout(detailsCardInlineOpen ? detailsCard : null),
--    {
--      measurements,
--      preview,
--      cardWaitsForTransition:
--        detailsCardInlineOpen && threadRef !== null && preferredDetailsCard === null,
--    },
--  );
--  // A closed card reports the presentation it would open in; otherwise opening it under a
--  // dragged preview lands inline, flips to a closed popover, and the click does nothing.
--  // Before it has measured, it is assumed to fill its column.
--  const openCard =
--    detailsCard ??
--    (threadRef !== null && preferredDetailsCard && measuredHeight === null
--      ? {
--          left: preferredDetailsCard.x,
--          right: preferredDetailsCard.x + preferredDetailsCard.width,
--          bottom: preferredDetailsCard.y + preferredDetailsCard.height,
--        }
--      : null);
--  const openLayout =
--    detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
--  const detailsCardPlacement = resolveThreadDetailsCardLayout({
-+  const layout = resolveChatCanvasLayout({
-     container,
--    narrowestWidth: measurements.narrowestWidth ?? measurements.width,
--    width: measurements.detailsCardWidth,
--    lane,
--    frame: openLayout.frame,
--    overlapsDetailsCard: openLayout.overlapsDetailsCard,
--    topInset: detailsCardTopInset,
-+    preview,
-+    padding: measurements.padding,
-+    maxChatWidth: measurements.maxChatWidth,
-+    maxHtmlPreviewWidth: measurements.maxHtmlPreviewWidth,
-+    minChatWidth: measurements.minChatWidth,
-+    composerHeight: measurements.composerHeight,
-+    findBar,
-   });
-   const detailsCardMode: ThreadPanelPresentation = detailsCardPlacement ? "inline" : "popover";
-   return {
-     container,
-     lane,
-     layout,
--    chatLaneInsetEnd,
-+    chatLaneInsetEnd: `${layout.chat.insetEnd}px`,
-     detailsCardTopInset,
--    preferredDetailsCard,
-+    preferredDetailsCard: detailsCardPlacement,
-     detailsCardPlacement,
-     detailsCardMode,
-   };
-@@ -331,45 +274,3 @@ export function resolveCardLaneAnchor(measurements: ChatCanvasMeasurements): Car
-   const { cardReserve, chatLeft } = waitingCardLane(measurements);
-   return { width: measurements.width, cardReserve, chatLeft };
- }
--
--// An open card that does not fit throughout a panel transition is hidden until it ends. Meanwhile
--// the chat keeps clear of a stand-in for it, so both ends match their settled layouts and the chat
--// never recenters or resizes when the card appears.
--function reserveWaitingCardLane(
--  layout: ReturnType<typeof resolveChatCanvasLayout>,
--  {
--    measurements,
--    preview,
--    cardWaitsForTransition,
--  }: {
--    measurements: ChatCanvasMeasurements;
--    preview: ChatCanvasPreview | null;
--    cardWaitsForTransition: boolean;
--  },
--) {
--  if (!cardWaitsForTransition || preview !== null || !measurements.transition) {
--    return { layout, chatLaneInsetEnd: `${layout.chat.insetEnd}px` };
--  }
--  const { width, padding, maxChatWidth } = measurements;
--  const lane = waitingCardLane(measurements);
--  const { chat, htmlPreview } = lane.layout;
--  return {
--    layout: {
--      ...layout,
--      htmlPreview: {
--        left: Math.max(padding, htmlPreview.left - (chat.left - lane.chatLeft)),
--        width: htmlPreview.width,
--      },
--      chat: {
--        left: lane.chatLeft,
--        width: chat.width,
--        insetStart: 0,
--        insetEnd: Math.max(0, width - lane.chatLeft * 2 - chat.width),
--      },
--    },
--    // resolveChatCanvasLayout's end inset beside the stand-in, for the live width: the chat stops
--    // at the card's clearance, a chat at full width is pushed off center by it, and its left edge
--    // stays within maxChatLeft.
--    chatLaneInsetEnd: `max(0px, min(${lane.liveCardReserve} - ${padding - DETAILS_CARD_CLEARANCE}px, 2 * ${lane.liveCardReserve} + ${DETAILS_CARD_CLEARANCE * 2 + maxChatWidth}px - 100%), 100% - ${lane.maxChatLeft * 2 + maxChatWidth}px)`,
--  };
--}
 diff --git a/apps/web/src/components/chat/threadDetailsItems.ts b/apps/web/src/components/chat/threadDetailsItems.ts
 index 60c2b6d1..a8c64f99 100644
 --- a/apps/web/src/components/chat/threadDetailsItems.ts
@@ -2934,35 +2319,23 @@ index f6456a70..35586e19 100644
              collapsed && "-rotate-90",
            )}
          />
+diff --git a/apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx b/apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx
+index 9c1e0b62..1c3c7bc4 100644
+--- a/apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx
++++ b/apps/web/src/components/sidebar/SidebarProjectScopeMenu.tsx
+@@ -273,6 +273,7 @@ export function SidebarProjectScopeMenu({
+         ref={triggerRef}
+         render={
+           <SidebarHeaderIconButton
++            data-cal-quiet={(!filtered && scopedProjectGroups.length === 0) || undefined}
+             label={
+               filtered
+                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
 diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-index 71e24284..ddb324a4 100644
+index 71e24284..56cffb4e 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-@@ -1,5 +1,6 @@
- import { useGT } from "gt-react";
--import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
-+import { useNavigate } from "@tanstack/react-router";
-+import { ClockIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
- import {
-   type ComponentProps,
-   type KeyboardEvent as ReactKeyboardEvent,
-@@ -11,7 +12,7 @@ import { useStore } from "zustand";
- 
- import { cn } from "~/lib/utils";
- import { Button } from "../ui/button";
--import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
-+import { SidebarInput, SidebarMenuButton, useSidebarMobile } from "../ui/sidebar";
- import { SharedTooltipTrigger } from "../ui/shared-tooltip";
- import { textDirection } from "~/textDirection";
- import {
-@@ -58,13 +59,45 @@ export function SidebarThreadHeader({
-   onClearSearch,
- }: SidebarThreadHeaderProps) {
-   const gt = useGT();
-+  const navigate = useNavigate();
-+  const { isMobile, setOpenMobile } = useSidebarMobile();
-   const newThreadLabel = newThreadShortcutLabel
-     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
+@@ -63,8 +63,38 @@ export function SidebarThreadHeader({
      : gt`New thread`;
  
    return (
@@ -3003,7 +2376,7 @@ index 71e24284..ddb324a4 100644
          <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
          <SidebarSearchInput
            inputRef={searchInputRef}
-@@ -94,28 +127,20 @@ export function SidebarThreadHeader({
+@@ -94,27 +124,7 @@ export function SidebarThreadHeader({
        </div>
        <div className="flex shrink-0 items-center">
          {hasProjects ? projectScope : null}
@@ -3028,23 +2401,10 @@ index 71e24284..ddb324a4 100644
 -        >
 -          <SquarePenIcon />
 -        </SidebarHeaderIconButton>
-       </div>
 +      </div>
-+      <SidebarMenuButton
-+        type="button"
-+        className="cal-nav-row"
-+        onClick={() => {
-+          if (isMobile) setOpenMobile(false);
-+          void navigate({ to: "/settings/scheduled-tasks" });
-+        }}
-+      >
-+        <ClockIcon />
-+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- Calmer-only label */}
-+        <span>{"Automations"}</span>
-+      </SidebarMenuButton>
+       </div>
      </div>
    );
- }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 index f7f47ccb..88f8be2d 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
@@ -3432,6 +2792,48 @@ index 24088c47..e7df944e 100644
  
  import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
  import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+diff --git a/apps/web/src/rightPanelStore.ts b/apps/web/src/rightPanelStore.ts
+index 81e5477c..1bb33fc5 100644
+--- a/apps/web/src/rightPanelStore.ts
++++ b/apps/web/src/rightPanelStore.ts
+@@ -336,7 +336,7 @@ const EMPTY_THREAD_STATE: ThreadRightPanelState = {
+ };
+ 
+ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
+-  inlineOpen: true,
++  inlineOpen: false,
+   popoverOpen: false,
+ };
+ 
+@@ -558,7 +558,7 @@ const updateThreadPanelVisibilityMap = (
+ ): Record<string, ThreadPanelVisibility> => {
+   const current = byThreadKey[threadKey] ?? DEFAULT_THREAD_PANEL_VISIBILITY;
+   const next = updater(current);
+-  if (next.inlineOpen && !next.popoverOpen) {
++  if (!next.inlineOpen && !next.popoverOpen) {
+     if (!(threadKey in byThreadKey)) return byThreadKey;
+     const { [threadKey]: _removed, ...rest } = byThreadKey;
+     return rest;
+@@ -1042,8 +1042,8 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
+             persistedState.threadPanelVisibilityByThreadKey as Record<string, unknown>,
+           ).flatMap(([threadKey, value]) => {
+             if (!value || typeof value !== "object" || !("inlineOpen" in value)) return [];
+-            return value.inlineOpen === false
+-              ? [[threadKey, { inlineOpen: false, popoverOpen: false }]]
++            return value.inlineOpen === true
++              ? [[threadKey, { inlineOpen: true, popoverOpen: false }]]
+               : [];
+           }),
+         )
+@@ -1845,7 +1845,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
+         threadPanelVisibilityByThreadKey: Object.fromEntries(
+           Object.entries(state.threadPanelVisibilityByThreadKey).flatMap(
+             ([threadKey, visibility]) =>
+-              visibility.inlineOpen ? [] : [[threadKey, { inlineOpen: false, popoverOpen: false }]],
++              visibility.inlineOpen ? [[threadKey, { inlineOpen: true, popoverOpen: false }]] : [],
+           ),
+         ),
+         terminalObservationsByThreadKey: Object.fromEntries(
 diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
 index 92977d0a..65a59411 100644
 --- a/apps/web/src/themePalette.ts
@@ -3529,7 +2931,7 @@ index f8d514d0..5c8f07a7 100644
  export const MIN_INTERFACE_FONT_SIZE = 12;
  export const MAX_INTERFACE_FONT_SIZE = 20;
 diff --git a/packages/shared/src/themePalettes.ts b/packages/shared/src/themePalettes.ts
-index d57ca1e6..59073170 100644
+index d57ca1e6..8c0014bd 100644
 --- a/packages/shared/src/themePalettes.ts
 +++ b/packages/shared/src/themePalettes.ts
 @@ -1,4 +1,11 @@
@@ -3554,27 +2956,27 @@ index d57ca1e6..59073170 100644
 +  label: "Calmer",
 +  appearance: "dark",
 +  colors: fillPalette({
-+    canvas: "#1f1f1f",
-+    chrome: "#131313",
-+    toolbar: "#1f1f1f",
++    canvas: "#191919",
++    chrome: "#101010",
++    toolbar: "#191919",
 +    toolbarForeground: "#e8e8e8",
-+    toolbarBorder: "#262626",
-+    toolbarControl: "#262626",
++    toolbarBorder: "#212121",
++    toolbarControl: "#212121",
 +    toolbarControlForeground: "#d4d4d4",
-+    toolbarControlHover: "#2e2e2e",
-+    surface: "#262626",
-+    surfaceRaised: "#2b2b2b",
-+    surfaceOverlay: "#2b2b2b",
++    toolbarControlHover: "#282828",
++    surface: "#212121",
++    surfaceRaised: "#262626",
++    surfaceOverlay: "#262626",
 +    text: "#ececec",
 +    textMuted: "#9a9a9a",
-+    border: "#2e2e2e",
-+    input: "#363636",
++    border: "#282828",
++    input: "#303030",
 +    focus: "#3b82f6",
 +    accent: "#3b82f6",
 +    accentForeground: "#ffffff",
-+    secondary: "#262626",
++    secondary: "#212121",
 +    secondaryForeground: "#e4e4e4",
-+    muted: "#262626",
++    muted: "#212121",
 +    mutedForeground: "#8e8e8e",
 +    placeholder: "#6e6e6e",
 +    secondaryLabel: "#8e8e8e",
@@ -3588,28 +2990,28 @@ index d57ca1e6..59073170 100644
 +    update: "#3b82f6",
 +    updateForeground: "#7cc0ff",
 +    updateSurface: "#1b2638",
-+    accentSurface: "#2b2b2b",
++    accentSurface: "#262626",
 +    accentSurfaceForeground: "#ececec",
-+    messageSurface: "#353535",
++    messageSurface: "#2e2e2e",
 +    messageForeground: "#ececec",
 +    messageAction: "#ececec",
 +    messageActionForeground: "#161616",
 +    messageActionHover: "#ffffff",
-+    codeBackground: "#282828",
++    codeBackground: "#222222",
 +    codeForeground: "#e2e2e2",
 +    searchMatchBackground: "#5c4a1e",
 +    searchMatchForeground: "#f7f7f7",
 +    searchMatchActiveBackground: "#9a7418",
 +    searchMatchActiveForeground: "#ffffff",
-+    sidebar: "#131313",
++    sidebar: "#101010",
 +    sidebarForeground: "#d4d4d4",
 +    sidebarMutedForeground: "#888888",
-+    sidebarControlSurface: "#222222",
-+    sidebarRowHover: "#1f1f1f",
-+    sidebarRowActive: "#2b2b2b",
-+    sidebarRowSelected: "#2b2b2b",
-+    sidebarBorder: "#131313",
-+    terminalBackground: "#1f1f1f",
++    sidebarControlSurface: "#1d1d1d",
++    sidebarRowHover: "#1b1b1b",
++    sidebarRowActive: "#262626",
++    sidebarRowSelected: "#262626",
++    sidebarBorder: "#101010",
++    terminalBackground: "#191919",
 +    terminalForeground: "#e8e8e8",
 +    terminalCursor: "#ececec",
 +    terminalSelection: "#2e3b4e",
