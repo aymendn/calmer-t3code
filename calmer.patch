@@ -2880,6 +2880,24 @@ index c6098a46..4ca63e3b 100644
                    !isInteractionDisabled && "hover:bg-sidebar-row-hover",
                  )
                : cn(
+diff --git a/apps/web/src/components/t3WordmarkPath.ts b/apps/web/src/components/t3WordmarkPath.ts
+index c88dbcfc..9f194ba4 100644
+--- a/apps/web/src/components/t3WordmarkPath.ts
++++ b/apps/web/src/components/t3WordmarkPath.ts
+@@ -1,10 +1,5 @@
+-/** The "T3" glyphs, in the 15.5309 37 94.3941 56.96 view box. Shared with canvas renderers. */
+-export const T3_WORDMARK_VIEWBOX = {
+-  x: 15.5309,
+-  y: 37,
+-  width: 94.3941,
+-  height: 56.96,
+-} as const;
++/** Calmer's C, in place of T3's logo. Shared with canvas renderers. */
++export const T3_WORDMARK_VIEWBOX = { x: 0, y: 0, width: 48, height: 48 } as const;
+ 
+ export const T3_WORDMARK_PATH =
+-  "M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z";
++  "M8 0h8v8h-8zM16 0h8v8h-8zM24 0h8v8h-8zM32 0h8v8h-8zM0 8h8v8h-8zM8 8h8v8h-8zM32 8h8v8h-8zM40 8h8v8h-8zM0 16h8v8h-8zM8 16h8v8h-8zM0 24h8v8h-8zM8 24h8v8h-8zM0 32h8v8h-8zM8 32h8v8h-8zM32 32h8v8h-8zM40 32h8v8h-8zM8 40h8v8h-8zM16 40h8v8h-8zM24 40h8v8h-8zM32 40h8v8h-8z";
 diff --git a/apps/web/src/components/threadSidebarWidth.ts b/apps/web/src/components/threadSidebarWidth.ts
 index cd4e6a1c..1c6d9624 100644
 --- a/apps/web/src/components/threadSidebarWidth.ts
@@ -2923,6 +2941,40 @@ index 987c4c09..8a9dc07c 100644
          </span>
          {context ? <span className="text-sm">{context}</span> : null}
        </div>
+diff --git a/apps/web/src/components/wrapped/scene.ts b/apps/web/src/components/wrapped/scene.ts
+index 1316adb0..a0d04332 100644
+--- a/apps/web/src/components/wrapped/scene.ts
++++ b/apps/web/src/components/wrapped/scene.ts
+@@ -14,12 +14,11 @@ export interface Mark {
+   }>;
+ }
+ 
+-/* The T sits on y=93 and is 56 tall; the 3 overshoots that box slightly, as a round glyph should. */
+ export const T3_MARK: Mark = {
+-  x: 15.5309,
+-  y: 37,
+-  w: 94.3941,
+-  h: 56,
++  x: 0,
++  y: 0,
++  w: 48,
++  h: 48,
+   paths: [{ d: T3_WORDMARK_PATH }],
+ };
+ 
+diff --git a/apps/web/src/components/wrapped/shareCard.ts b/apps/web/src/components/wrapped/shareCard.ts
+index e6d5624f..6b285eb6 100644
+--- a/apps/web/src/components/wrapped/shareCard.ts
++++ b/apps/web/src/components/wrapped/shareCard.ts
+@@ -102,7 +102,7 @@ export function buildShareCard(
+     scale: markScale,
+     fill: nameInk,
+   });
+-  o.push(text(codeX, nameBase, "Code", nameSize, 600, nameInk, { track: NAME_TRACK }));
++  o.push(text(codeX, nameBase, "Calmer", nameSize, 600, nameInk, { track: NAME_TRACK }));
+   o.push(
+     text(W - edge - 8, nameBase, copy.wrapped, port ? 40 : 34, 600, nameDim, {
+       anchor: "end",
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
 index 272f08db..cbc7d44b 100644
 --- a/apps/web/src/composer-logic.ts

@@ -85,5 +85,6 @@ if (dev) {
   rmSync(dist,{recursive:true,force:true});
   cpSync(resolve(web,"dist"),dist,{recursive:true});
   cpSync(resolve(root,"licenses"),resolve(dist,"licenses"),{recursive:true});
+  cpSync(resolve(root,"LICENSE"),resolve(dist,"licenses/calmer.txt"));
   console.log("Calmer frontend",dist);
 }

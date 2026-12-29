@@ -39,11 +39,11 @@ Also:
 > [!WARNING]
 > A custom frontend has full access to your T3 Code desktop app. It can read your conversations and projects, use your connected environments and run commands with your permissions. Only install it if you trust the person behind it. The full source is in this repository.
 
-You need the **Nightly** version of [T3 Code](https://t3.codes/download). This build is made for `0.1.19-nightly.20261227.6872`; check yours in **About T3 Code**. Other versions may not work correctly.
+You need the **Nightly** version of [T3 Code](https://t3.codes/download). This build is made for `0.1.19-nightly.20261227.6872`; check yours in **About T3 Code**. Other versions may not work correctly. If yours is newer, you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases.
 
 1. Download the zip from the [latest release](https://github.com/aymendn/calmer-t3code/releases/latest).
-2. Unzip it into a folder you will keep, such as `~/calmer`.
-3. In T3 Code, choose **View → Use Custom Frontend…**, select that folder and choose **Trust and Use**. On Windows and Linux, press **Alt** to show the menu.
+2. Unzip it and move the `calmer` folder somewhere you will keep it.
+3. In T3 Code, choose **View → Use Custom Frontend…**, select the `calmer` folder and choose **Trust and Use**. On Windows and Linux, press **Alt** to show the menu.
 
 To match the screenshots:
 
@@ -55,7 +55,7 @@ Calmer is developed and tested on macOS. Windows and Linux are untested.
 
 ## Update
 
-Calmer does not update itself. When a new release is out, replace the contents of your folder with the new zip, and T3 Code reloads.
+Calmer does not update itself. When a new release is out, replace your `calmer` folder with the one in the new zip, and T3 Code reloads.
 
 If T3 Code updates first and something looks wrong, go back to the normal interface until there is a matching release.
 
@@ -108,9 +108,9 @@ Edit Calmer's files in `src/`, not their copies in `.upstream/`. After editing a
 
 [Open an issue](https://github.com/aymendn/calmer-t3code/issues) with your T3 Code version and a screenshot. If the problem is still there after **View → Restore Bundled Frontend**, it belongs to [T3 Code](https://github.com/pingdotgg/t3code/issues).
 
-## Credits
+## License and credits
 
-Calmer builds on work by others, all under the MIT license. Their notices are in [`licenses`](licenses).
+Calmer's own code is under the [MIT license](LICENSE). It builds on work by others, all under the MIT license. Their notices are in [`licenses`](licenses).
 
 - [T3 Code](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.
 - [OpenCode](https://github.com/anomalyco/opencode), for its icons and the look and motion that inspired Calmer
