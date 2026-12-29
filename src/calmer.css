@@ -407,6 +407,10 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   font-size: 13px;
   font-weight: 440;
 }
+/* A row's own buttons lie beside it in the markup, so they must sit above its raised layer to be seen and clicked. */
+[data-sidebar-row] ~ :has([data-sidebar-action-for]) {
+  z-index: 2;
+}
 [data-sidebar-row] :is(.text-sm, .font-medium, .font-semibold) {
   font-size: 13px;
   font-weight: 440;
