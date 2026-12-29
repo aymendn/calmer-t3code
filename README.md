@@ -24,7 +24,7 @@ Your threads, agents and settings stay as they are.
 
 <br>
 
-<h2 align="center">What is different</h2>
+## What is different
 
 <table>
   <tr>
@@ -53,19 +53,15 @@ Your threads, agents and settings stay as they are.
   </tr>
 </table>
 
-<div align="center">
-
 A theme with fewer borders and softer icons, in dark and light.<br>
 Smooth motion when you open threads, tool calls, images and menus.<br>
 Slightly larger chat text, and settings that open beside your threads.
 
 <sub>All screenshots use made-up projects.</sub>
 
-</div>
-
 <br>
 
-<h2 align="center">Install</h2>
+## Install
 
 > [!IMPORTANT]
 > Calmer needs T3 Code **Nightly** `0.1.19-nightly.20261227.6872`. Check yours in **About T3 Code**. If it is newer, Calmer may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases.
@@ -102,7 +98,7 @@ If T3 Code updates first and something looks wrong, go back to the normal interf
 
 <br>
 
-<h2 align="center">Build from source</h2>
+## Build from source
 
 You need Git, Node.js 26 and [pnpm](https://pnpm.io) 12. The build downloads T3 Code's source and needs about 3 GB of space.
 
@@ -157,19 +153,13 @@ Edit Calmer's files in `src/`, not their copies in `.upstream/`. After editing a
 
 <br>
 
-<h2 align="center">Credits</h2>
-
-<div align="center">
+## Credits
 
 Calmer builds on work by others, all under the MIT license.
 
-[**T3 Code**](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.<br>
-[**OpenCode**](https://github.com/anomalyco/opencode), for its icons and the look and motion that inspired Calmer<br>
-[**refurnish**](https://github.com/maria-rcks/refurnish) by maria-rcks, for requests above the message box<br>
-[**Minimal Usage Display**](https://github.com/juliobsz/minimal-usage-display) by juliobsz, for the usage rings
-
-<br>
+- [**T3 Code**](https://github.com/pingdotgg/t3code) by T3 Tools, Inc.
+- [**OpenCode**](https://github.com/anomalyco/opencode), for its icons and the look and motion that inspired Calmer
+- [**refurnish**](https://github.com/maria-rcks/refurnish) by maria-rcks, for requests above the message box
+- [**Minimal Usage Display**](https://github.com/juliobsz/minimal-usage-display) by juliobsz, for the usage rings
 
 <sub>Calmer's own code is under the <a href="LICENSE">MIT license</a>. The notices for the work above are in <a href="licenses"><code>licenses</code></a>.<br>T3 Code's name and logo belong to T3 Tools, Inc. and are not covered by the MIT license.</sub>
-
-</div>
