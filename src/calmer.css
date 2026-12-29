@@ -156,6 +156,39 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     --chat-header-height: var(--cal-topbar) !important;
   }
 
+  /* Thread details with room to spare: a sidebar on the backdrop, mirroring the left one. */
+  [data-cal-dock] {
+    width: 0;
+    flex: none;
+    overflow: clip;
+  }
+  [data-cal-dock][data-open] {
+    width: var(--thread-details-panel-width);
+  }
+  [data-cal-dock] > aside {
+    display: grid;
+    width: var(--thread-details-panel-width);
+    height: 100%;
+    grid-template-rows: calc(var(--cal-topbar) + 2px) minmax(0, 1fr);
+    padding-left: var(--cal-gap);
+    outline: none;
+  }
+  .cal-dock-title {
+    display: flex;
+    align-items: center;
+    padding: 2px 0 0 18px;
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  [data-cal-dock] :is([data-thread-details-unit], section) {
+    border-color: transparent;
+  }
+  /* The window's panel buttons sit over the dock, so the chat's title gets their room back. */
+  [data-chat-column]:has(~ [data-cal-dock][data-open]) [data-chat-header] .pr-24 {
+    padding-right: 0;
+  }
+
   .fixed[data-workspace-titlebar-controls] {
     height: var(--cal-window-bar);
   }
@@ -262,6 +295,34 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   font-size: 13px;
   font-weight: 440;
 }
+/* A working row stays as bright as the rest; its icon already says it is busy. */
+[data-testid="sidebar-row-folder"] {
+  opacity: 1 !important;
+}
+/* Titles fade out where they run long, instead of losing letters to an ellipsis. */
+:is([data-testid="sidebar-row-folder"], [data-project-folder]) .truncate.text-sm {
+  text-overflow: clip;
+  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+}
+:is([data-testid="sidebar-row-folder"], [data-project-folder]) .truncate.text-sm[dir="rtl"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 14px), transparent);
+}
+[data-testid="sidebar-row-folder"] .tabular-nums .text-xs {
+  font-size: 12px;
+  opacity: 0.75;
+}
+[data-cal-status="working"] :is(path, circle) {
+  stroke-width: 1.4;
+}
+/* An open folder only shows its chevron when you reach for it. */
+@media (hover: hover) {
+  [data-project-folder][aria-expanded="true"]:not(:focus-visible) .cal-folder-chevron {
+    opacity: 0;
+  }
+  li:hover > [data-project-folder] .cal-folder-chevron {
+    opacity: 1 !important;
+  }
+}
 .cal-footer-icon {
   display: flex;
   flex-shrink: 0;
@@ -351,6 +412,29 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   background: var(--cal-surface-raised);
   box-shadow: var(--cal-raised) !important;
 }
+/* The composer stands on the page's own color down to the card's edge, so a scrolled thread ends
+   behind it instead of showing again underneath. The context strip brings room of its own. */
+[data-chat-composer-overlay].bottom-0 {
+  --cal-floor: calc(12px + env(safe-area-inset-bottom));
+}
+[data-chat-composer-overlay].bottom-0:has([data-slot="composer-context-strip"]) {
+  --cal-floor: calc(4px + env(safe-area-inset-bottom));
+}
+[data-chat-composer-overlay].bottom-0 [data-cal-floor] {
+  height: var(--cal-floor);
+}
+[data-chat-composer-overlay].bottom-0 [data-slot="composer-shell"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--cal-radius) * 2) -24px calc(-1 * var(--cal-floor));
+  background: var(--background);
+  pointer-events: none;
+}
+[data-chat-composer-overlay].bottom-0 [data-slot="composer-context-strip"] {
+  background: none;
+  backdrop-filter: none;
+}
 [data-composer-banner-surface]::before {
   border-top-left-radius: var(--cal-radius);
   border-top-right-radius: var(--cal-radius);
@@ -360,6 +444,18 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 }
 [data-slot="composer-host"] button.bg-message-action {
   border-radius: 6px !important;
+}
+/* Send is flat. Ready, it is the theme's action color; with nothing to send it is barely there. */
+[data-slot="composer-host"] button.bg-message-action:not(:focus-visible) {
+  box-shadow: none;
+}
+[data-slot="composer-host"] button.bg-message-action svg.cal-icon path {
+  stroke-width: 1.6;
+}
+[data-slot="composer-host"] button.bg-message-action:disabled {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: color-mix(in srgb, var(--foreground) 38%, transparent);
+  opacity: 1;
 }
 
 /* Stop takes Send's place, so it keeps Send's shape and quiet color. */
@@ -381,16 +477,12 @@ html.dark :is(.dropdown-glass, .bg-popover) {
  * ========================================================================= */
 .cal-profiles,
 .cal-switch,
-.cal-line,
-.cal-menu button,
-.cal-menu label,
 .cal-chart {
   display: flex;
   align-items: center;
-  gap: 8px;
 }
 .cal-profiles {
-  justify-content: space-between;
+  gap: 4px;
   height: 28px;
   margin-bottom: 2px;
 }
@@ -398,15 +490,22 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 [data-slot="sidebar-group"]:has(> .cal-profiles) {
   padding-bottom: 0;
 }
+/* The title turns with its page, inside its own window. */
+.cal-title-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: clip;
+}
+[data-cal-profile-title] {
+  display: flex;
+}
 .cal-switch,
-.cal-chart,
-.cal-menu button,
-.cal-menu label {
+.cal-chart {
   min-width: 0;
   cursor: pointer;
   border-radius: 7px;
   padding: 5px 8px;
-  font-size: 13px;
 }
 .cal-switch {
   gap: 5px;
@@ -415,80 +514,259 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   color: var(--sidebar-muted-foreground);
 }
 .cal-chart {
+  flex-shrink: 0;
   color: var(--sidebar-muted-foreground, var(--muted-foreground));
   padding: 5px;
 }
-.cal-switch span,
-.cal-menu span {
+.cal-switch > span[dir] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cal-switch svg,
-.cal-menu svg {
+.cal-switch svg {
   flex-shrink: 0;
 }
-.cal-switch svg:last-child {
+.cal-switch > svg:last-child {
   opacity: 0.55;
-}
-.cal-menu {
-  padding: 6px;
-  max-height: min(65vh, 440px);
-  overflow: auto;
-}
-.cal-menu button {
-  width: 100%;
-  justify-content: space-between;
-}
-.cal-line {
-  gap: 3px;
-}
-.cal-line button + button {
-  width: auto;
-}
-.cal-menu button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.cal-menu .cal-add {
-  justify-content: start;
-  color: var(--muted-foreground);
-  margin-top: 4px;
-}
-.cal-menu input[aria-label] {
-  width: 100%;
-  padding: 7px 9px;
-  background: var(--background);
-  border: 1px solid var(--cal-hairline);
-  border-radius: 7px;
-  font-size: 13px;
-  outline: none;
-}
-.cal-menu input[aria-label]:focus {
-  border-color: var(--cal-hairline-strong);
-}
-.cal-menu input {
-  accent-color: var(--accent);
-}
-.cal-projects {
-  margin: 6px 0;
-  max-height: 35vh;
-  overflow: auto;
-}
-.cal-menu .cal-save {
-  color: var(--accent);
-  font-weight: 550;
-}
-.cal-menu small {
-  display: block;
-  padding: 6px 9px;
-  color: var(--muted-foreground);
 }
 .cal-profiles button:hover,
 .cal-profiles button[aria-expanded="true"],
-.cal-menu button:hover,
-.cal-menu label:hover {
+.cal-strip-add:hover {
   background: var(--sidebar-row-hover, color-mix(in srgb, var(--foreground) 7%, transparent));
+}
+
+/* Profiles, one icon each, under the list. */
+.cal-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px var(--sidebar-content-inset) 0;
+}
+.cal-strip {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+  overflow: clip;
+}
+.cal-strip button,
+.cal-strip-add {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--sidebar-muted-foreground);
+}
+.cal-strip button > * {
+  opacity: 0.5;
+  filter: saturate(0.35);
+}
+.cal-strip button:hover > * {
+  opacity: 0.85;
+  filter: none;
+}
+.cal-strip button[aria-current] {
+  color: var(--sidebar-foreground);
+}
+.cal-strip button[aria-current] > * {
+  opacity: 1;
+  filter: none;
+}
+.cal-strip button:focus-visible,
+.cal-strip-add:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.cal-strip-pill {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--sidebar-row-active);
+}
+.cal-strip[data-dots] button:not([aria-current]) {
+  flex: 0 1 16px;
+  min-width: 7px;
+}
+.cal-strip[data-dots] button:not([aria-current])::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+.cal-strip[data-dots] button:not([aria-current]):hover::before {
+  opacity: 1;
+}
+.cal-strip[data-dots] button:not([aria-current]) > * {
+  display: none;
+}
+@media (pointer: coarse) {
+  .cal-strip button,
+  .cal-strip-add {
+    height: 40px;
+  }
+}
+
+/* The profile editor */
+.cal-editor-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-editor-name > :last-child {
+  flex: 1;
+}
+.cal-editor-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.cal-editor-icon:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.cal-editor-icon:focus-visible,
+.cal-editor-projects button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.cal-icons {
+  width: 268px;
+}
+.cal-icons > input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  font-size: 13px;
+  outline: none;
+}
+.cal-icons > input::placeholder {
+  color: var(--muted-foreground);
+}
+.cal-icons-grid {
+  display: grid;
+  height: 204px;
+  grid-template-columns: repeat(7, 36px);
+  grid-auto-rows: 36px;
+  align-content: start;
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.cal-icons-grid button {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cal-icons button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.cal-icons-grid button:hover {
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.cal-icons-grid button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.cal-icons-grid p {
+  grid-column: 1 / -1;
+  align-self: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+.cal-icons-foot {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border-top: 1px solid var(--border);
+}
+.cal-icons-foot > div {
+  display: flex;
+}
+.cal-icons-tab {
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cal-icons-tab:is(:hover, [aria-pressed="true"]) {
+  color: var(--foreground);
+}
+.cal-icons-tab[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.cal-icons-color {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cal-icons-color span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.cal-icons-color[aria-pressed="true"] span {
+  outline: 1.5px solid var(--foreground);
+  outline-offset: 2px;
+}
+.cal-editor-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.cal-editor-projects {
+  max-height: 38vh;
+  margin: 0 -8px;
+  overflow: auto;
+}
+.cal-editor-projects button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.cal-editor-projects button:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.cal-editor-projects button > span[dir] {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cal-activity {
   padding: 18px;
@@ -720,6 +998,22 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     filter: blur(4px);
   }
 }
+@keyframes cal-hold {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cal-status-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes cal-turn {
+  to {
+    rotate: 360deg;
+  }
+}
 @keyframes cal-view-enter {
   from {
     opacity: 0;
@@ -781,6 +1075,16 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   [data-sidebar-state="collapsed"]:not([data-cal-peek]) [data-slot="sidebar-inner"] {
     opacity: 0.5;
   }
+  /* Not while the page first settles; ChatView marks the dock ready after that. */
+  [data-panel-animations="true"] [data-cal-dock][data-ready] {
+    transition: width var(--panel-animation-duration) var(--cal-spring);
+  }
+  [data-panel-animations="true"] [data-cal-dock] > aside {
+    transition: opacity var(--panel-animation-duration) var(--cal-spring);
+  }
+  [data-cal-dock]:not([data-open]) > aside {
+    opacity: 0;
+  }
   /* A closing panel's contents fade only over the last of its travel (panel-motion.ts). */
   [data-panel-animations="true"] [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child {
     transition: opacity 32ms linear;
@@ -831,32 +1135,84 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   }
   /* Dialogs scale from their centre while the scrim fades beside them. @starting-style covers the
      ones that mount already open (Settings, Usage), which never get T3's starting state. */
-  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop) {
+  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="media-dialog-popup"]:not([data-cal-flight]), [data-slot="dialog-backdrop"], .dialog-backdrop) {
     transition-duration: var(--cal-fold) !important;
     transition-timing-function: var(--cal-spring) !important;
   }
-  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop)[data-ending-style] {
+  :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="media-dialog-popup"]:not([data-cal-flight]), [data-slot="dialog-backdrop"], .dialog-backdrop)[data-ending-style] {
     transition-duration: var(--cal-dialog-out) !important;
   }
-  .dialog-backdrop {
+  :is([data-slot="dialog-backdrop"], .dialog-backdrop) {
     transition-property: opacity;
   }
   @starting-style {
-    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], .dialog-backdrop) {
+    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="media-dialog-popup"]:not([data-cal-flight]), [data-slot="dialog-backdrop"], .dialog-backdrop) {
       opacity: 0;
     }
   }
   @media (min-width: 640px) {
-    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"]):is(
+    :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="media-dialog-popup"]:not([data-cal-flight])):is(
         [data-starting-style],
         [data-ending-style]
       ) {
       scale: 0.96;
     }
     @starting-style {
-      :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"]) {
+      :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="media-dialog-popup"]:not([data-cal-flight])) {
         scale: 0.96;
       }
+    }
+  }
+  /* The image viewer: the picture flies (imageFlight.ts), so only what surrounds it fades. */
+  [data-cal-flight] :is(.cal-media-chrome, video),
+  [data-cal-flight] > button {
+    animation: cal-view-enter var(--cal-glide) var(--cal-spring);
+  }
+  /* A cached picture can paint a frame before it takes off. A slow one shows as it loads. */
+  [data-cal-flight] [role="region"]:not([data-cal-shown]) {
+    animation: cal-hold 160ms step-end;
+  }
+
+  /* Popups with no primitive behind them; they mount open and leave at once. */
+  :is(
+      [data-slot="command-overlay-popup"],
+      [data-composer-drawer-layer="true"],
+      [data-assistant-selection-menu],
+      [data-file-selection-toolbar]
+    ) {
+    transition:
+      opacity var(--cal-pop) var(--cal-spring),
+      scale var(--cal-pop) var(--cal-spring),
+      translate var(--cal-peek-in) var(--cal-spring);
+  }
+  [data-composer-drawer-layer="true"] {
+    transform-origin: bottom;
+  }
+  /* Placed by its measured box, so the menu itself only fades and its contents move. */
+  [data-context-menu="true"] {
+    transition: opacity var(--cal-pop) var(--cal-spring);
+  }
+  [data-context-menu="true"] > * {
+    transition: translate var(--cal-peek-in) var(--cal-spring);
+  }
+  @starting-style {
+    :is(
+        [data-slot="command-overlay-popup"],
+        [data-composer-drawer-layer="true"],
+        [data-assistant-selection-menu],
+        [data-file-selection-toolbar],
+        [data-context-menu="true"]
+      ) {
+      opacity: 0;
+    }
+    :is([data-slot="command-overlay-popup"], [data-assistant-selection-menu], [data-file-selection-toolbar]) {
+      scale: 0.96;
+    }
+    [data-composer-drawer-layer="true"] {
+      translate: 0 8px;
+    }
+    [data-context-menu="true"] > * {
+      translate: 0 -4px;
     }
   }
   [data-slot="sheet-popup"] {
@@ -904,11 +1260,11 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   [data-slot="composer-host"] button[data-cal-ready] {
     animation: cal-send-ready 532ms var(--cal-ready);
   }
-  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
     button:active {
     scale: 0.95;
   }
-  :is(.cal-profiles, .cal-menu, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
     button {
     transition:
       scale var(--cal-pop) var(--cal-spring),
@@ -923,20 +1279,38 @@ html.dark :is(.dropdown-glass, .bg-popover) {
       border-radius var(--cal-side) var(--cal-spring);
     animation: cal-enter-dock var(--cal-fold) var(--cal-spring);
   }
-  .cal-pill-label,
-  .cal-switch span,
-  .cal-menu form {
+  .cal-pill-label {
     animation: cal-title var(--cal-fold) var(--cal-spring);
   }
   .cal-pill-spinner {
     animation: cal-spin 0.85s linear infinite;
   }
+  .cal-folder-chevron {
+    transition:
+      opacity 100ms ease,
+      rotate var(--cal-fold) var(--cal-spring);
+  }
+  [data-cal-status] {
+    animation: cal-status-in var(--cal-fold) var(--cal-spring);
+  }
+  /* Stops while the row is off screen (visibleAnimation.ts). */
+  [data-cal-status="working"] {
+    animation:
+      cal-status-in var(--cal-fold) var(--cal-spring),
+      cal-turn 2.4s linear infinite;
+    animation-play-state: running, var(--visible-animation-state, paused);
+  }
+  .cal-strip button > * {
+    transition:
+      opacity var(--cal-fold) var(--cal-spring),
+      filter var(--cal-fold) var(--cal-spring);
+  }
   .cal-pill-chevron,
-  .cal-switch svg:last-child {
+  .cal-switch > svg:last-child {
     transition: rotate var(--cal-fold) var(--cal-spring);
   }
   .cal-pill[aria-expanded="true"] .cal-pill-chevron,
-  .cal-switch[aria-expanded="true"] svg:last-child {
+  .cal-switch[aria-expanded="true"] > svg:last-child {
     rotate: 180deg;
   }
   .cal-bars i {

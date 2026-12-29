@@ -1,198 +1,105 @@
-import { ChartNoAxesColumn, Check, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
+import { ChartNoAxesColumn, ChevronDown, LayoutGrid, Pencil, Plus } from "lucide-react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 
-type Profile = { name: string; keys: string[] };
-type Props = {
-  projects: readonly { projectKey: string; displayName: string }[];
-  selection: readonly string[];
-  apply: (keys: readonly string[]) => void;
-  threads: readonly { createdAt: string }[];
-};
-const storage = "calmer.profiles.v1";
+import { showContextMenuFallback } from "~/contextMenuFallback";
+import { ProjectIconGlyph } from "~/components/ProjectFavicon";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
+import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { observeResize } from "~/lib/observeResize";
+import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { ALL, activeProfile, createPager, type PagerView, type Profile, saveProfiles, useProfiles } from "./profilePages";
 
-function readProfiles(): Profile[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(storage) ?? "[]");
-    return data.filter(
-      (p: Profile) =>
-        typeof p?.name === "string" &&
-        Array.isArray(p.keys) &&
-        p.keys.every((k) => typeof k === "string"),
-    );
-  } catch {
-    return [];
-  }
+const ProfileEditor = lazy(() => import("./ProfileEditor"));
+
+/** The sidebar has one pager; its title and its strip both turn it. */
+let turnTo: (id: string) => void = () => {};
+
+function useSidebarProfiles(projects: readonly SidebarProjectSnapshot[], selection: readonly string[]) {
+  const profiles = useProfiles((state) => state.profiles);
+  const activeId = useProfiles((state) => state.activeId);
+  const pages = [ALL, ...profiles];
+  const active = activeProfile(pages, activeId, selection, new Set(projects.map((p) => p.projectKey)));
+  return { pages, active };
 }
 
-export function Profiles({ projects, selection, apply, threads }: Props) {
-  const [profiles, setProfiles] = useState(readProfiles);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Profile | null>(null);
-  const [editing, setEditing] = useState(-1);
-  const [removing, setRemoving] = useState(false);
-  const [error, setError] = useState("");
-  const [activity, setActivity] = useState(false);
-  const active = profiles.findIndex(
-    (p) => p.keys.length === selection.length && p.keys.every((k) => selection.includes(k)),
+const STARTERS = [
+  ["briefcase", "blue"],
+  ["rocket", "violet"],
+  ["palette", "pink"],
+  ["book-open", "amber"],
+  ["flask-conical", "emerald"],
+] as const;
+
+function create(keys: readonly string[]) {
+  const [name, color] = STARTERS[useProfiles.getState().profiles.length % STARTERS.length]!;
+  useProfiles.setState({
+    editing: { id: crypto.randomUUID(), name: "", icon: { kind: "lucide", name, color }, keys },
+  });
+}
+
+function move(id: string, by: 1 | -1) {
+  const next = [...useProfiles.getState().profiles];
+  const at = next.findIndex((p) => p.id === id);
+  const [moved] = next.splice(at, 1);
+  if (moved) next.splice(at + by, 0, moved);
+  saveProfiles(next);
+}
+
+function ProfileIcon({ profile }: { readonly profile: Profile }) {
+  return profile.icon ? (
+    <ProjectIconGlyph icon={profile.icon} className="size-4" />
+  ) : (
+    <LayoutGrid className="size-4" aria-hidden />
   );
-  const label = profiles[active]?.name ?? (selection.length
-    ? projects.filter((p) => selection.includes(p.projectKey)).map((p) => p.displayName).join(", ")
-    : "All projects");
+}
 
-  function edit(index: number) {
-    setEditing(index);
-    setRemoving(false);
-    setDraft(profiles[index] ?? { name: "", keys: [...selection] });
-  }
-  function choose(keys: readonly string[]) {
-    apply(keys);
-    setOpen(false);
-  }
-  function save(next: Profile[], keys: readonly string[]) {
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-    } catch {
-      setError("Could not save on this device.");
-      return;
-    }
-    setProfiles(next);
-    choose(keys);
-  }
-
+/** The open profile's name, over its list. */
+export function ProfileHeader({
+  projects,
+  selection,
+  threads,
+}: {
+  readonly projects: readonly SidebarProjectSnapshot[];
+  readonly selection: readonly string[];
+  readonly threads: readonly { createdAt: string }[];
+}) {
+  const [activity, setActivity] = useState(false);
+  const { active } = useSidebarProfiles(projects, selection);
+  const label =
+    active?.name ??
+    projects
+      .filter((p) => selection.includes(p.projectKey))
+      .map((p) => p.displayName)
+      .join(", ");
   return (
     <div className="cal-profiles">
-      <Popover
-        open={open}
-        onOpenChange={(value) => {
-          if (value) {
-            setDraft(null);
-            setError("");
-          }
-          setOpen(value);
-        }}
-      >
-        <PopoverTrigger className="cal-switch" aria-label={`Switch profile, ${label}`}>
-          <span key={label}>{label}</span>
-          <ChevronDown size={13} strokeWidth={1.6} />
-        </PopoverTrigger>
-        <PopoverPopup width="sm" padding="none" align="start">
-          <div className="cal-menu">
-            {draft ? (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const name = draft.name.trim();
-                  if (!name || !draft.keys.length) return;
-                  const next = { name, keys: draft.keys };
-                  if (
-                    profiles.some(
-                      (p, i) =>
-                        i !== editing &&
-                        (p.name.toLowerCase() === name.toLowerCase() ||
-                          (p.keys.length === next.keys.length &&
-                            p.keys.every((k) => next.keys.includes(k)))),
-                    )
-                  ) {
-                    setError("That name or project set already exists.");
-                    return;
-                  }
-                  save(
-                    editing < 0
-                      ? [...profiles, next]
-                      : profiles.map((p, i) => (i === editing ? next : p)),
-                    next.keys,
-                  );
-                }}
-              >
-                <input
-                  aria-label="Profile name"
-                  autoFocus
-                  maxLength={40}
-                  placeholder="Profile name"
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                />
-                <div className="cal-projects">
-                  {projects.map(({ projectKey: key, displayName }) => (
-                    <label key={key}>
-                      <input
-                        type="checkbox"
-                        checked={draft.keys.includes(key)}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            keys: e.target.checked
-                              ? [...draft.keys, key]
-                              : draft.keys.filter((k) => k !== key),
-                          })
-                        }
-                      />
-                      <span>{displayName}</span>
-                    </label>
-                  ))}
-                  {!projects.length && <small>Add a project to create a profile.</small>}
-                </div>
-                <div className="cal-line">
-                  {editing >= 0 && (
-                    <button
-                      type="button"
-                      aria-label="Delete profile"
-                      onClick={() =>
-                        removing
-                          ? save(
-                              profiles.filter((_, i) => i !== editing),
-                              active === editing ? [] : selection,
-                            )
-                          : setRemoving(true)
-                      }
-                    >
-                      {removing ? "Delete?" : <Trash2 size={14} strokeWidth={1.6} />}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraft(null);
-                      setError("");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button className="cal-save" disabled={!draft.name.trim() || !draft.keys.length}>
-                    Save
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <button onClick={() => choose([])}>
-                  All projects{!selection.length && <Check size={14} strokeWidth={1.7} />}
-                </button>
-                {profiles.map((p, i) => (
-                  <div className="cal-line" key={p.name}>
-                    <button
-                      disabled={!p.keys.some((k) => projects.some((g) => g.projectKey === k))}
-                      onClick={() => choose(p.keys)}
-                    >
-                      <span>{p.name}</span>
-                      {active === i && <Check size={14} strokeWidth={1.7} />}
-                    </button>
-                    <button aria-label={`Edit ${p.name}`} onClick={() => edit(i)}>
-                      <Pencil size={13} strokeWidth={1.6} />
-                    </button>
-                  </div>
-                ))}
-                <button className="cal-add" onClick={() => edit(-1)}>
-                  <Plus size={14} strokeWidth={1.6} />
-                  New profile
-                </button>
-              </>
-            )}
-            {error && <small role="alert">{error}</small>}
-          </div>
-        </PopoverPopup>
-      </Popover>
+      <div className="cal-title-track">
+        <div data-cal-profile-title="">
+          <Menu>
+            <MenuTrigger className="cal-switch" aria-label={`Profile, ${label}`}>
+              {active?.icon ? <ProfileIcon profile={active} /> : null}
+              <span dir="auto">{label}</span>
+              <ChevronDown size={13} strokeWidth={1.6} />
+            </MenuTrigger>
+            <MenuPopup align="start">
+              {active && active !== ALL ? (
+                <>
+                  <MenuItem onClick={() => useProfiles.setState({ editing: active })}>
+                    <Pencil />
+                    Edit profile
+                  </MenuItem>
+                  <MenuSeparator />
+                </>
+              ) : null}
+              <MenuItem onClick={() => create(active ? [] : selection)}>
+                <Plus />
+                {active ? "New profile" : "Save as profile"}
+              </MenuItem>
+            </MenuPopup>
+          </Menu>
+        </div>
+      </div>
       <Popover open={activity} onOpenChange={setActivity}>
         <PopoverTrigger className="cal-chart" aria-label="Thread activity" title="Thread activity">
           <ChartNoAxesColumn size={16} strokeWidth={1.6} />
@@ -205,7 +112,119 @@ export function Profiles({ projects, selection, apply, threads }: Props) {
   );
 }
 
-function Activity({ threads }: Pick<Props, "threads">) {
+/** Every profile as an icon under the list, like Arc's Spaces. Too many shrink to dots. */
+export function ProfileStrip({
+  projects,
+  selection,
+  apply,
+  enabled,
+}: Pick<PagerView, "selection" | "apply" | "enabled"> & {
+  readonly projects: readonly SidebarProjectSnapshot[];
+}) {
+  const { pages, active } = useSidebarProfiles(projects, selection);
+  const editing = useProfiles((state) => state.editing);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const pagerRef = useRef<ReturnType<typeof createPager> | null>(null);
+  const viewRef = useRef<PagerView>({ pages, active, selection, apply, enabled });
+  const [fits, setFits] = useState(Number.POSITIVE_INFINITY);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the pager reads the committed view when a click turns it, and the highlight follows the laid-out icon
+  useLayoutEffect(() => {
+    viewRef.current = { pages, active, selection, apply, enabled };
+    pagerRef.current?.rest();
+  });
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follows the strip's size for as long as the sidebar is mounted
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    const root = strip?.closest<HTMLElement>("[data-app-sidebar]") ?? strip?.parentElement;
+    if (!strip || !root) return;
+    const pager = createPager(root, () => viewRef.current);
+    pagerRef.current = pager;
+    turnTo = pager.turnTo;
+    pager.rest();
+    const stopResize = observeResize(strip, () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setFits(Math.floor(strip.clientWidth / (rem * 1.875)));
+      pager.rest();
+    });
+    return () => {
+      stopResize();
+      pager.dispose();
+      pagerRef.current = null;
+      turnTo = () => {};
+    };
+  }, []);
+
+  return (
+    <div className="cal-strip-row">
+      <div ref={stripRef} className="cal-strip" role="group" aria-label="Profiles" data-dots={pages.length > fits || undefined}>
+        <i className="cal-strip-pill" aria-hidden />
+        {pages.map((page, i) => (
+          <SharedTooltipTrigger
+            key={page.id}
+            side="top"
+            label={page.name}
+            render={
+              <button
+                type="button"
+                aria-label={page.name}
+                aria-current={active?.id === page.id ? "true" : undefined}
+                onClick={() => turnTo(page.id)}
+                onDoubleClick={() => {
+                  if (page !== ALL) useProfiles.setState({ editing: page });
+                }}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  void showContextMenuFallback(
+                    [
+                      ...(page === ALL
+                        ? []
+                        : [
+                            { id: "edit" as const, label: "Edit profile" },
+                            { id: "left" as const, label: "Move left", disabled: i === 1 },
+                            { id: "right" as const, label: "Move right", disabled: i === pages.length - 1 },
+                          ]),
+                      { id: "new" as const, label: "New profile" },
+                    ],
+                    { x: event.clientX, y: event.clientY },
+                  ).then((picked) => {
+                    if (picked === "edit") useProfiles.setState({ editing: page });
+                    else if (picked === "new") create([]);
+                    else if (picked) move(page.id, picked === "left" ? -1 : 1);
+                  });
+                }}
+              />
+            }
+          >
+            <ProfileIcon profile={page} />
+          </SharedTooltipTrigger>
+        ))}
+      </div>
+      <SharedTooltipTrigger
+        side="top"
+        label="New profile"
+        render={
+          <button
+            type="button"
+            className="cal-strip-add"
+            aria-label="New profile"
+            onClick={() => create(active ? [] : selection)}
+          />
+        }
+      >
+        <Plus size={15} strokeWidth={1.6} />
+      </SharedTooltipTrigger>
+      {editing ? (
+        <Suspense fallback={null}>
+          <ProfileEditor key={editing.id} profile={editing} projects={projects} turnTo={(id) => turnTo(id)} />
+        </Suspense>
+      ) : null}
+    </div>
+  );
+}
+
+function Activity({ threads }: { readonly threads: readonly { createdAt: string }[] }) {
   const [day, setDay] = useState<number | null>(null);
   const today = new Date();
   const dates = Array.from(

@@ -60,7 +60,7 @@ export function installCalmerMotion(): () => void {
   function syncSelection() {
     frame = 0;
     const row = sidebar?.querySelector<HTMLElement>(
-      '[data-slot="sidebar-content"] [data-sidebar-row][aria-current]:not([aria-current="false"])',
+      '[data-slot="scroll-area-viewport"]:not([data-cal-ghost]) [data-slot="sidebar-content"] [data-sidebar-row][aria-current]:not([aria-current="false"])',
     );
     const host = row?.closest<HTMLElement>('[data-slot="sidebar-content"]');
     if (selected !== row) selected?.removeAttribute("data-cal-selected");
@@ -92,7 +92,8 @@ export function installCalmerMotion(): () => void {
     }
     if (box && box.x === x && box.y === y && box.w === next.w && box.h === next.h) return;
     const from = getComputedStyle(pill).transform;
-    const glide = box !== null && (box.y !== y || box.x !== x) && !reduced();
+    const glide =
+      box !== null && (box.y !== y || box.x !== x) && !reduced() && !sidebar?.hasAttribute("data-cal-paging");
     pill.style.width = `${next.w}px`;
     pill.style.height = `${next.h}px`;
     pill.style.transform = `translate(${x}px, ${y}px)`;
