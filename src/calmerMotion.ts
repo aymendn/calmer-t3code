@@ -4,6 +4,7 @@
  */
 
 import { installChatFold } from "./chatFold";
+import { installReadingSize } from "./readingSize";
 
 const PEEK_EDGE = 6;
 const PEEK_TOP = 56;
@@ -384,5 +385,10 @@ export function installCalmerMotion(): () => void {
 }
 
 repairStoredMotion();
+const disposeReading = installReadingSize();
 const dispose = installCalmerMotion();
-if (import.meta.hot) import.meta.hot.dispose(dispose);
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    disposeReading();
+    dispose();
+  });

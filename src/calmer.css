@@ -509,6 +509,46 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   font-weight: 440;
   line-height: 1.6;
 }
+/* Whole messages, at the size picked in Appearance. Everything inside is in em, so headings, tables
+   and the space between blocks keep their proportions; one-line previews are spans and stay put. */
+.messages-timeline-scroll div.chat-markdown {
+  font-size: var(--cal-reading, 0.9375rem);
+  & .chat-markdown-table-container,
+  & :is(p, ul, ol, blockquote) {
+    margin-block: 0.8em;
+  }
+  & :is(li > ul, li > ol) {
+    margin-block: 0.35em;
+  }
+  & li + li {
+    margin-top: 0.35em;
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font-size: 1em;
+    margin-block: 1.5em 0.5em;
+  }
+  & h1 {
+    font-size: 1.35em;
+  }
+  & h2 {
+    font-size: 1.2em;
+  }
+  & h3 {
+    font-size: 1.08em;
+  }
+  & table {
+    font-size: 0.94em;
+  }
+  & section[data-footnotes] ol {
+    margin-block: 0;
+  }
+  & > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child {
+    margin-bottom: 0;
+  }
+}
 .chat-markdown :not(pre) > code {
   background: color-mix(in srgb, var(--foreground) 8%, transparent);
   border: 0;

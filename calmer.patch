@@ -2051,6 +2051,51 @@ index 192817c0..44f7f29b 100644
    T3_CHAT_THEME,
    GROVE_THEME,
    OCEAN_THEME,
+diff --git a/apps/web/src/components/settings/TypographySettings.tsx b/apps/web/src/components/settings/TypographySettings.tsx
+index 880a065d..681a18cb 100644
+--- a/apps/web/src/components/settings/TypographySettings.tsx
++++ b/apps/web/src/components/settings/TypographySettings.tsx
+@@ -27,6 +27,7 @@ import {
+   resolveTerminalFontSizePreference,
+   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
+ } from "../../appearanceFonts";
++import { ReadingSizeRow } from "../../calmer/ReadingSizeRow";
+ import { AdvancedSettings } from "./AdvancedSettings";
+ import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./SettingsFontPreviews";
+ import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
+@@ -289,6 +290,7 @@ function FontSettingsGroup() {
+   return (
+     <>
+       <InterfaceFontRow />
++      <ReadingSizeRow />
+       <PromptFontRow />
+       <CodeFontRow />
+       <TerminalFontRow />
+@@ -326,6 +328,7 @@ function SimpleFontRows() {
+   return (
+     <>
+       <InterfaceFontRow preview={<PromptFontPreview />} />
++      <ReadingSizeRow />
+       <CodeFontRow
+         title={gt`Monospace font`}
+         resetLabel={gt`Reset monospace font to default`}
+diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
+index 0c429908..9450f17e 100644
+--- a/apps/web/src/components/settings/settingsSearch.ts
++++ b/apps/web/src/components/settings/settingsSearch.ts
+@@ -462,6 +462,12 @@ const SETTINGS_SEARCH_ITEMS = [
+     to: "/settings/appearance",
+     searchTerms: [msg("typography family size system sans")],
+   },
++  {
++    id: "reading-size",
++    title: msg("Message text size"),
++    to: "/settings/appearance",
++    searchTerms: [msg("typography font size reading prose chat messages bigger")],
++  },
+   {
+     id: "prompt-font",
+     title: msg("Prompt font"),
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
 index 8999090d..88f6492e 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx

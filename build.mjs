@@ -23,7 +23,7 @@ try {
 const dest = resolve(web,"src/calmer");
 mkdirSync(dest,{recursive:true});
 const dev = process.argv.includes("--dev");
-const sources = new Map(["ThreadRequest.tsx", "threadAsk.ts", "Profiles.tsx", "ProfileEditor.tsx", "IconPopover.tsx", "profilePages.ts", "FooterItems.tsx", "ComposerMeta.tsx", "Status.tsx", "calmer.css", "calmerMotion.ts", "chatFold.ts", "imageFlight.ts", "icons.tsx"].map(file => [file, resolve(dest, file)]));
+const sources = new Map(["ThreadRequest.tsx", "threadAsk.ts", "Profiles.tsx", "ProfileEditor.tsx", "IconPopover.tsx", "profilePages.ts", "FooterItems.tsx", "ComposerMeta.tsx", "Status.tsx", "calmer.css", "calmerMotion.ts", "chatFold.ts", "readingSize.ts", "ReadingSizeRow.tsx", "imageFlight.ts", "icons.tsx"].map(file => [file, resolve(dest, file)]));
 sources.set("SidebarUsageRings.tsx", resolve(web,"src/components/sidebar/SidebarUsageRings.tsx"));
 function sync(file) {
   const from = resolve(root, "src", file);
