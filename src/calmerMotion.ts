@@ -3,6 +3,8 @@
  * that must play once per event rather than on every mount of a virtualized row.
  */
 
+import { installChatFold } from "./chatFold";
+
 const PEEK_EDGE = 6;
 const PEEK_TOP = 56;
 const PEEK_DELAY = 80;
@@ -45,6 +47,8 @@ export function installCalmerMotion(): () => void {
   const abort = new AbortController();
   const { signal } = abort;
   const observers: (MutationObserver | ResizeObserver)[] = [];
+
+  installChatFold(signal);
 
   /* Selection */
   let pill: HTMLElement | null = null;

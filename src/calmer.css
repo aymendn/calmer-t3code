@@ -489,6 +489,16 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   color: var(--sidebar-foreground);
 }
 
+[data-cal-folding] {
+  contain: layout style !important;
+}
+/* Copies of what is closing in the chat, wiped away by chatFold.ts. */
+.cal-fold-layer {
+  position: absolute;
+  overflow: clip;
+  pointer-events: none;
+}
+
 /* 3. Reading. What people and agents write keeps the system font; the interface is Inter. */
 .chat-markdown,
 [data-user-message-bubble] {
