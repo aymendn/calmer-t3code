@@ -5,7 +5,7 @@ import {
 } from "@t3tools/client-runtime/state/revisionedQuery";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 import { formatContextWindowCompactionMessage } from "~/components/chat/compaction.logic";
 import { ComposerControl } from "~/components/chat/ComposerControl";
@@ -29,6 +29,22 @@ import { vcsEnvironment } from "~/state/vcs";
 const RADIUS = 6.25;
 const TURN = 2 * Math.PI * RADIUS;
 
+const between = (value: number, from: number, to: number) =>
+  Math.max(0, Math.min(1, (value - from) / (to - from)));
+
+/**
+ * Grey until 80k tokens, then through yellow and orange to red at 250k. Long conversations cost
+ * more whatever the window; a small window heats up sooner, by the share used.
+ */
+function contextHeat(tokens: number, percent: number | null) {
+  const heat = Math.max(between(tokens, 80_000, 250_000), between(percent ?? 0, 60, 95));
+  if (heat === 0) return undefined;
+  return {
+    "--cal-warm": `${Math.round(between(heat, 0, 0.3) * 100)}%`,
+    "--cal-hot": `${Math.round(between(heat, 0.3, 1) * 100)}%`,
+  } as CSSProperties;
+}
+
 /** The tokens the conversation holds. A share of the window alone hides how many that is. */
 export function ContextRing({
   usage,
@@ -49,7 +65,7 @@ export function ContextRing({
     usage.maxTokens && usage.usedPercentage !== null
       ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
       : null;
-  const low = used === null ? undefined : used >= 90 ? "error" : used >= 80 ? "warning" : undefined;
+  const heat = contextHeat(usage.usedTokens, used);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -61,7 +77,8 @@ export function ContextRing({
             size="xs"
             className="cal-context @xl/composer-surface:ml-auto"
             data-composer-context-control
-            data-low={low}
+            data-low={heat && "heat"}
+            style={heat}
             aria-label={gt`Context: ${{ usedTokens: tokens }} tokens used`}
           />
         }
@@ -77,7 +94,7 @@ export function ContextRing({
       <PopoverPopup side="top" align="end" padding="none" width="sm" initialFocus={false}>
         <div className="cal-usage">
           <section>
-            <div className="cal-usage-meter" data-low={low}>
+            <div className="cal-usage-meter" data-low={heat && "heat"} style={heat}>
               <span>{gt({ context: "context window row label" })`Context`}</span>
               <small>
                 {usage.maxTokens

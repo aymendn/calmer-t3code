@@ -673,8 +673,22 @@ svg.lucide:not(.cal-icon) {
 .cal-context circle:first-child {
   opacity: 0.25;
 }
-.cal-context[data-low] circle:last-child {
-  stroke: var(--cal-low);
+.cal-context[data-low],
+.cal-context[data-low]:is(:hover, [data-popup-open]) {
+  color: var(--cal-low);
+}
+/* The readable shades, as this colours small text. */
+[data-low="heat"] {
+  --cal-low: color-mix(
+    in oklab,
+    color-mix(
+        in oklab,
+        var(--error-foreground, var(--destructive-foreground)) var(--cal-hot),
+        var(--warning-foreground)
+      )
+      var(--cal-warm),
+    var(--muted-foreground)
+  );
 }
 .cal-changes {
   gap: 6px;

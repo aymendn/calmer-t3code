@@ -29,7 +29,7 @@ it("shows context and changes on the composer", async () => {
     providerThreads: [{ id: `pt-${id}`, providerInstanceId: "claudeAgent", contextUsage: { usedTokens, maxTokens: 1000000 }, updatedAt: now, createdAt: now }],
     shell: { activeProviderThreadId: `pt-${id}`, branch: "main" },
   });
-  await using _fake = installFakeEnvironment([thread("calm", 197000), thread("full", 930000)], { acceptCommands: true, providers: [CLAUDE_PROVIDER] });
+  await using _fake = installFakeEnvironment([thread("calm", 197000), thread("full", 930000), thread("t60", 60000), thread("t90", 90000), thread("t121", 121000), thread("t165", 165000), thread("t210", 210000), thread("t250", 250000)], { acceptCommands: true, providers: [CLAUDE_PROVIDER] });
   const local = { isRepo: true, hasPrimaryRemote: true, isDefaultRef: true, refName: "main", hasWorkingTreeChanges: true, workingTree: { files: [{ path: "a.ts", insertions: 1082, deletions: 72 }], insertions: 1082, deletions: 72 } };
   await using _vcs = answerRpc("subscribeVcsStatus", () => Stream.concat(Stream.make({ _tag: "snapshot", local, remote: { hasUpstream: true, aheadCount: 0, behindCount: 0, pr: null } }), Stream.never));
   await using _auth = vi.spyOn(primaryAuth, "resolveInitialServerAuthGateState").mockResolvedValue({ status: "authenticated" });
@@ -72,9 +72,21 @@ it("shows context and changes on the composer", async () => {
   await wait(900);
   out.diff = !!$("[data-preview-panel-mode='inline']");
   await page.screenshot({ path: "gallery/mt-diff.png" });
+  out.tones = [];
+  for (const mode of ["dark", "light"]) {
+    setAppearanceMode(mode);
+    for (const id of ["t60", "t90", "t121", "t165", "t210", "t250"]) {
+      await app.router.navigate({ to: `/${ENVIRONMENT_ID}/${id}` });
+      await wait(900);
+      const ring = $(".cal-context");
+      out.tones.push([mode, ring?.innerText, ring?.style.getPropertyValue("--cal-warm"), ring?.style.getPropertyValue("--cal-hot"), getComputedStyle(ring).color]);
+      await page.screenshot({ element: ring, path: `gallery/mt-tone-${mode}-${id}.png` });
+    }
+  }
   await commands.writeFile("src/calmer/gallery/cal-META.json", JSON.stringify(out, null, 1));
   expect(out.detailsOpen).toBe(false);
   expect(out.toggled).toBe(true);
   expect(out.ring).toContain("197k");
+  expect(out.tones.slice(0, 6).map((tone) => [tone[2], tone[3]])).toEqual([["", ""], ["20%", "0%"], ["80%", "0%"], ["100%", "29%"], ["100%", "66%"], ["100%", "100%"]]);
   expect(out.changes).toContain("72");
-}, 40000);
+}, 60000);
