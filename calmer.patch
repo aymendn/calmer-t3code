@@ -78,19 +78,298 @@ index cca358d5..671c39a9 100644
      LIST_MARKER_PROBE_TEXT,
    );
    if (markerWidth === null) {
+diff --git a/apps/web/src/components/AppRouteModal.tsx b/apps/web/src/components/AppRouteModal.tsx
+index 821d7ed3..7eaf30a4 100644
+--- a/apps/web/src/components/AppRouteModal.tsx
++++ b/apps/web/src/components/AppRouteModal.tsx
+@@ -12,6 +12,7 @@ import {
+ } from "react";
+ 
+ import { getCommandPaletteOpener } from "../commandPaletteStore";
++import { useMediaQuery } from "../hooks/useMediaQuery";
+ import { useNativeTitlebarHeight } from "../lib/windowControlsOverlay";
+ import { requestWorkspaceContentFocus, requestWorkspaceFocus } from "../lib/workspaceFocus";
+ import { useCloseAppModal } from "./sidebar/mainAppLocation";
+@@ -21,6 +22,9 @@ import { DialogBackdrop } from "./ui/dialog";
+ import { closeOpenPopups } from "./ui/open-popups";
+ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+ 
++// Follows the content card through sidebar drags and folds without measuring it.
++const ANCHORED = typeof CSS !== "undefined" && CSS.supports("anchor-name: --cal-content");
++
+ /**
+  * Large modal for the Settings and Usage routes. Esc, the close button, or a press on the
+  * backdrop returns to the page that opened it. Keyboard guards that skip dialogs exempt
+@@ -36,6 +40,8 @@ export function AppRouteModal({
+   children: ReactNode;
+ }) {
+   const closeAppModal = useCloseAppModal();
++  // With room for it, the page takes the content card and the thread list beside it stays usable.
++  const beside = useMediaQuery("(min-width: 1024px)") && ANCHORED;
+   const [open, setOpen] = useState(true);
+   // Text selection that ends on the backdrop is not a dismissal.
+   const backdropPressRef = useRef(false);
+@@ -75,6 +81,7 @@ export function AppRouteModal({
+   return (
+     <DialogPrimitive.Root
+       open={open}
++      modal={!beside}
+       actionsRef={actionsRef}
+       // Portaled layers outside this tree (toasts, Clerk, confirm dialogs) are not backdrop presses.
+       disablePointerDismissal
+@@ -96,7 +103,8 @@ export function AppRouteModal({
+         if (
+           eventDetails.reason === "escape-key" &&
+           target !== document.body &&
+-          target instanceof Node &&
++          target instanceof Element &&
++          !(beside && target.closest("[data-app-sidebar], [data-sidebar-control]")) &&
+           !popupRef.current?.contains(target)
+         ) {
+           return eventDetails.cancel();
+@@ -112,8 +120,9 @@ export function AppRouteModal({
+       }}
+     >
+       <DialogPrimitive.Portal>
+-        <DialogBackdrop />
++        {beside ? null : <DialogBackdrop />}
+         <DialogPrimitive.Viewport
++          data-cal-beside={beside ? "" : undefined}
+           style={
+             {
+               "--app-modal-titlebar-height": `${nativeTitlebarHeight}px`,
+@@ -124,7 +133,11 @@ export function AppRouteModal({
+           }
+           // Electron hit-tests drag regions under the backdrop regardless of z-index; without
+           // this, presses above the modal move the window instead of dismissing it.
+-          className="fixed inset-0 z-50 flex items-center justify-center [-webkit-app-region:no-drag] sm:p-6 sm:pt-(--app-modal-sm-top) lg:p-10 lg:pt-(--app-modal-lg-top)"
++          className={
++            beside
++              ? "fixed z-40"
++              : "fixed inset-0 z-50 flex items-center justify-center [-webkit-app-region:no-drag] sm:p-6 sm:pt-(--app-modal-sm-top) lg:p-10 lg:pt-(--app-modal-lg-top)"
++          }
+           onPointerDown={(event) => {
+             backdropPressRef.current = event.target === event.currentTarget;
+           }}
+diff --git a/apps/web/src/components/BranchToolbar.tsx b/apps/web/src/components/BranchToolbar.tsx
+index d25a312b..753a61bc 100644
+--- a/apps/web/src/components/BranchToolbar.tsx
++++ b/apps/web/src/components/BranchToolbar.tsx
+@@ -166,7 +166,7 @@ interface BranchToolbarProps {
+   onCheckoutPullRequestRequest?: (reference: string) => void;
+   onComposerFocusRequest?: () => void;
+   composerTarget?: ComposerThreadTarget | undefined;
+-  /** Shown at the end of the composer strip, such as the new thread's permissions. */
++  /** Shown at the end of the composer strip, such as the new thread's permissions, or of this panel row. */
+   trailing?: ReactNode;
+   availableEnvironments?: readonly EnvironmentOption[];
+   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
+@@ -882,20 +882,26 @@ export const BranchToolbar = memo(function BranchToolbar({
+       (panelSection === "all" || panelSection === "workspace");
+     const showBranchRow = panelSection === "all" || panelSection === "branch";
+     // Thread details hides a block only when it is `:empty`, so skip the wrapper too.
+-    if (!showMachineRow && !showWorkspaceRow && !showBranchRow) return null;
++    if (!showMachineRow && !showWorkspaceRow && !showBranchRow) return trailing ?? null;
+     return (
+       <div className="flex w-full flex-col" data-thread-panel-run-context>
+         {showMachineRow ? (
+-          <RunContextSelector
+-            {...runContextProps}
+-            mode="machine"
+-            badgeWorkspaceMode={badgeWorkspaceMode && showGitControls}
+-          />
++          <div className="flex min-w-0 items-center">
++            <div className="min-w-0 flex-1">
++              <RunContextSelector
++                {...runContextProps}
++                mode="machine"
++                badgeWorkspaceMode={badgeWorkspaceMode && showGitControls}
++              />
++            </div>
++            {panelSection === "machine" ? trailing : null}
++          </div>
+         ) : null}
+         {showWorkspaceRow ? <RunContextSelector {...runContextProps} mode="workspace" /> : null}
+         {showBranchRow ? (
+           <BranchToolbarBranchSelector
+             displayMode="panel"
++            panelActions={panelSection === "branch" ? trailing : null}
+             forceNewWorktree={forceNewWorktree}
+             className="w-full"
+             environmentId={environmentId}
+diff --git a/apps/web/src/components/BranchToolbarBranchSelector.tsx b/apps/web/src/components/BranchToolbarBranchSelector.tsx
+index fb35d7a4..cd08a900 100644
+--- a/apps/web/src/components/BranchToolbarBranchSelector.tsx
++++ b/apps/web/src/components/BranchToolbarBranchSelector.tsx
+@@ -31,6 +31,7 @@ import {
+   useState,
+   useTransition,
+   type MouseEvent as ReactMouseEvent,
++  type ReactNode,
+   type Ref,
+ } from "react";
+ 
+@@ -100,6 +101,8 @@ interface BranchToolbarBranchSelectorProps {
+   ref?: Ref<BranchToolbarBranchSelectorHandle>;
+   className?: string;
+   displayMode?: "toolbar" | "panel";
++  /** Shown in the panel's branch row, after the branch. */
++  panelActions?: ReactNode;
+   environmentId: EnvironmentId;
+   threadId: ThreadId;
+   draftId?: DraftId;
+@@ -130,6 +133,7 @@ export function BranchToolbarBranchSelector({
+   ref,
+   className,
+   displayMode = "toolbar",
++  panelActions,
+   environmentId,
+   threadId,
+   draftId,
+@@ -971,7 +975,7 @@ export function BranchToolbarBranchSelector({
+       popupProps={{
+         align: displayMode === "panel" ? "start" : "end",
+         side: displayMode === "panel" ? "bottom" : "top",
+-        className: cn("flex flex-col", displayMode === "panel" ? "w-(--anchor-width)" : "w-80"),
++        className: cn("flex flex-col", displayMode === "panel" ? "w-[min(17rem,var(--available-width))]" : "w-80"),
+         ...(displayMode === "toolbar" ? composerFloatingLayerProps : {}),
+       }}
+     >
+@@ -1007,8 +1011,12 @@ export function BranchToolbarBranchSelector({
+             onOpenList={() => useRightPanelStore.getState().open(threadRef, "pull-requests")}
+           />
+         ) : null}
++        <div
++          className={displayMode === "panel" ? "flex items-center" : "contents"}
++          data-branch-actions={displayMode === "panel" || undefined}
++        >
+         <span
+-          className="flex min-w-0"
++          className={cn("flex min-w-0", displayMode === "panel" && "flex-1 basis-24")}
+           onMouseDownCapture={(event) => {
+             if (event.button !== 0 || event.ctrlKey) {
+               event.stopPropagation();
+@@ -1045,6 +1053,8 @@ export function BranchToolbarBranchSelector({
+             </ComposerContextLabel>
+           </ComboboxTrigger>
+         </span>
++        {displayMode === "panel" ? panelActions : null}
++        </div>
+         {displayMode === "panel" ? (
+           <ThreadDetailsThreadPrRows
+             threadRef={threadRef}
+diff --git a/apps/web/src/components/ChatView.logic.ts b/apps/web/src/components/ChatView.logic.ts
+index 71f3882a..c377f2ec 100644
+--- a/apps/web/src/components/ChatView.logic.ts
++++ b/apps/web/src/components/ChatView.logic.ts
+@@ -63,6 +63,7 @@ import type {
+   ThreadRunSummary,
+   ThreadStructure,
+   ThreadStructureRuntime,
++  ThreadStructureVisibleTurnItem,
+ } from "@t3tools/client-runtime/state/shell";
+ import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
+ import * as DateTime from "effect/DateTime";
+@@ -1398,6 +1399,23 @@ export function resolveThreadErrorBanner(input: {
+   };
+ }
+ 
++/** Whether a failed turn's own row says this error in full, so nothing needs to repeat it. */
++export function threadErrorHasTimelineRow(input: {
++  readonly error: string;
++  readonly source: string | null;
++  readonly rows: ReadonlyArray<ThreadStructureVisibleTurnItem>;
++}): boolean {
++  const { error, source } = input;
++  if (source === null) return false;
++  return input.rows.some(
++    ({ item }) =>
++      item.type === "error" &&
++      item.status === "failed" &&
++      item.failure.message === error &&
++      source.startsWith(`${item.id}@`),
++  );
++}
++
+ export function releaseChatTimelineAnchor<T extends { readonly messageId: MessageId | null }>(
+   current: T,
+ ): T {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b36873a6..8e5fea42 100644
+index b36873a6..c8f6d19f 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -436,6 +436,7 @@ import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullReq
+@@ -54,6 +54,7 @@ import {
+   isThreadEnvironmentLocked,
+   resolveDraftHeroState,
+   resolveThreadErrorBanner,
++  threadErrorHasTimelineRow,
+ } from "./ChatView.logic";
+ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
+ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
+@@ -121,6 +122,7 @@ import { useWorktreeSetup } from "./chat/useWorktreeSetup";
+ import {
+   runStateSelector,
+   selectCompactionRows,
++  selectAttentionRows,
+   selectConversationRows,
+   selectHasDeferredTurnWork,
+   selectPendingBackgroundTasks,
+@@ -428,6 +430,7 @@ import {
+ } from "./chat/ProviderStatusBanner";
+ import {
+   getThreadErrorBannerKey,
++  hasThreadErrorAction,
+   isThreadErrorBannerDismissedForSession,
+   shouldShowThreadErrorBanner,
+ } from "./chat/ThreadErrorBanner";
+@@ -436,6 +439,9 @@ import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullReq
  import { useProactivePanels } from "../hooks/useProactivePanels";
  import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
  import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 +import { Status } from "../calmer/Status";
++import { DockedRequest, ThreadRequestCard, useThreadRequest } from "../calmer/ThreadRequest";
++import { PendingApprovalCard, pendingApprovalLabel } from "./chat/TimelinePendingApprovalRow";
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
  import { ComposerSurface } from "./chat/ComposerSurface";
-@@ -1374,6 +1375,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -503,6 +509,7 @@ import {
+ } from "./ChatView.logic";
+ 
+ const EMPTY_PROVIDERS: ServerProvider[] = [];
++const EMPTY_DOCKED_APPROVALS: ReturnType<typeof usePendingThreadRequests>["pendingApprovals"] = [];
+ const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
+   "preparing",
+   "queued",
+@@ -785,6 +792,10 @@ export default function ChatView(props: ChatViewProps) {
+     routeThreadDetailRef,
+     selectConversationRows,
+   );
++  const serverAttentionRows = useQuietThreadVisibleTurnItemsValue(
++    routeThreadDetailRef,
++    selectAttentionRows,
++  );
+   const serverCompactionRows = useQuietThreadVisibleTurnItemsValue(
+     routeThreadDetailRef,
+     selectCompactionRows,
+@@ -1286,7 +1297,16 @@ export default function ChatView(props: ChatViewProps) {
+     snoozedUntil: activeThreadShell?.snoozedUntil,
+   });
+   const timelineThreadError =
+-    limitRecoveryRun !== null && visibleThreadError === serverRuntime?.lastError
++    (limitRecoveryRun !== null && visibleThreadError === serverRuntime?.lastError) ||
++    (visibleThreadError !== null &&
++      threadErrorIsServerRuntimeError &&
++      // The ChatGPT limit's notice holds the button that fixes it.
++      !hasThreadErrorAction(serverRuntime?.lastErrorCode ?? null) &&
++      threadErrorHasTimelineRow({
++        error: visibleThreadError,
++        source: serverRuntime?.lastErrorSource ?? null,
++        rows: serverAttentionRows,
++      }))
+       ? null
+       : visibleThreadError;
+ 
+@@ -1374,6 +1394,7 @@ export default function ChatView(props: ChatViewProps) {
      !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
    const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
    const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
@@ -98,7 +377,22 @@ index b36873a6..8e5fea42 100644
    const [chatCanvasStore] = useState(createChatCanvasStore);
  
    const latestRunSettled = isLatestRunSettled(activeLatestRun, activeRuntime);
-@@ -2364,10 +2366,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1735,6 +1756,14 @@ export default function ChatView(props: ChatViewProps) {
+   const [heldApprovalRequestIds, setHeldApprovalRequestIds] = useState<ReadonlySet<string>>(
+     () => new Set(),
+   );
++  // Only where a composer takes the answers; a provider's own subagent keeps them in its timeline.
++  const requestsDocked = !isProviderSubagent;
++  const dockedApprovals = requestsDocked
++    ? pendingApprovals.filter((approval) => !heldApprovalRequestIds.has(approval.requestId))
++    : [];
++  const dockedApproval = dockedApprovals[0];
++  const answerableRequest = useThreadRequest(environmentId, serverAttentionRows);
++  const dockedRequest = requestsDocked && !dockedApproval ? answerableRequest : null;
+   const onHeldRequestIdsChange = useStableCallback((requestIds: ReadonlySet<string>) => {
+     setHeldApprovalRequestIds((current) => (shallow(current, requestIds) ? current : requestIds));
+   });
+@@ -2364,10 +2393,6 @@ export default function ChatView(props: ChatViewProps) {
        ? activePreviewMiniPlayer
        : null;
    const canvasPreview = useThreadPreviewCanvasSource(activeThreadRef, shownPreviewMiniPlayer);
@@ -109,7 +403,7 @@ index b36873a6..8e5fea42 100644
    // Selects only the mode, so canvas resizes rerender the chat view only when the
    // card switches presentation.
    const threadPanelPresentation = useStore(
-@@ -2375,10 +2373,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -2375,10 +2400,7 @@ export default function ChatView(props: ChatViewProps) {
      (state) =>
        resolveChatCanvasModel({
          measurements: selectCanvasMeasurements(state, rightPanelOpen),
@@ -120,7 +414,7 @@ index b36873a6..8e5fea42 100644
        }).detailsCardMode,
    );
    const threadPanelOpen = useRightPanelStore((state) =>
-@@ -3946,6 +3941,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3946,6 +3968,9 @@ export default function ChatView(props: ChatViewProps) {
    ]);
  
    const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
@@ -130,7 +424,21 @@ index b36873a6..8e5fea42 100644
    const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
    const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
    // The queue control is mounted for every server thread but joins the footer only while it shows
-@@ -4276,7 +4274,6 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4197,6 +4222,13 @@ export default function ChatView(props: ChatViewProps) {
+         <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
+       )}
+       {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
++      <div
++        className={cn(
++          "flex min-h-0 min-w-0",
++          rightPanelMaximized ? "w-0 flex-none overflow-hidden" : "flex-1",
++        )}
++        data-cal-card={embedded ? undefined : ""}
++      >
+       <div
+         className={cn(
+           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
+@@ -4276,7 +4308,6 @@ export default function ChatView(props: ChatViewProps) {
              }}
              store={chatCanvasStore}
              rightPanelOpen={rightPanelOpen}
@@ -138,13 +446,67 @@ index b36873a6..8e5fea42 100644
              preview={canvasPreview}
              detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
              composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
-@@ -4496,6 +4493,16 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4316,9 +4347,10 @@ export default function ChatView(props: ChatViewProps) {
+               className="relative flex min-h-0 flex-1 flex-col bg-background"
+             >
+               <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
++                <DockedRequest value={dockedRequest?.item.id ?? null}>
+                 <ThreadTimeline
+                   turnNavigationRef={turnNavigationRef}
+-                  pendingApprovals={pendingApprovals}
++                  pendingApprovals={requestsDocked ? EMPTY_DOCKED_APPROVALS : pendingApprovals}
+                   heldApprovalRequestIds={heldApprovalRequestIds}
+                   respondingRequestIds={respondingRequestIds}
+                   onRespondToApproval={onRespondToApprovalStable}
+@@ -4433,6 +4465,7 @@ export default function ChatView(props: ChatViewProps) {
+                     ? {}
+                     : { historyControls: threadHistoryControls })}
+                 />
++                </DockedRequest>
+               </ThreadWorkspaceMutationIdProvider>
+ 
+               {showScrollToBottom && !isThreadFindActive && (
+@@ -4496,6 +4529,50 @@ export default function ChatView(props: ChatViewProps) {
                          "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
                      )}
                    >
 +                    {!isDraftHeroState && (
 +                      <Status key={routeThreadKey} notices={dockNotices}
 +                        started={isWorking ? activeWorkStartedAt : null}
++                        request={
++                          dockedApproval
++                            ? {
++                                key: dockedApproval.requestId,
++                                label:
++                                  messages(pendingApprovalLabel(dockedApproval)) +
++                                  (dockedApprovals.length > 1
++                                    ? ` · ${dockedApprovals.length}`
++                                    : ""),
++                                card: (
++                                  <PendingApprovalCard
++                                    approval={dockedApproval}
++                                    environmentId={environmentId}
++                                    canOperateThread={canOperateThread}
++                                    isResponding={respondingRequestIds.includes(
++                                      dockedApproval.requestId,
++                                    )}
++                                    onRespondToApproval={onRespondToApprovalStable}
++                                  />
++                                ),
++                              }
++                            : dockedRequest
++                              ? {
++                                  key: dockedRequest.item.id,
++                                  label: dockedRequest.label,
++                                  card: (
++                                    <ThreadRequestCard
++                                      request={dockedRequest}
++                                      environmentId={environmentId}
++                                    />
++                                  ),
++                                }
++                              : null
++                        }
 +                        label={pendingApprovals.length ? "Approval needed" :
 +                          pendingUserInputs.length ? "Waiting for input" :
 +                          childInputNow?.waitingLabel ?? (isPreparingWorktree ? "Preparing worktree" :
@@ -155,7 +517,7 @@ index b36873a6..8e5fea42 100644
                      <ChildThreadApprovals
                        threadRef={activeThreadRef}
                        onOpenThread={onOpenRelatedThreadStable}
-@@ -4604,7 +4611,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4604,7 +4681,7 @@ export default function ChatView(props: ChatViewProps) {
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
@@ -164,7 +526,7 @@ index b36873a6..8e5fea42 100644
                                  }
                                  resumeCompactionTokens={resumeCompactionTokens}
                                  keepFullHistory={keepFullHistory}
-@@ -4798,6 +4805,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4798,6 +4875,7 @@ export default function ChatView(props: ChatViewProps) {
                      </div>
                      <div
                        aria-hidden
@@ -172,7 +534,7 @@ index b36873a6..8e5fea42 100644
                        className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                      />
                    </div>
-@@ -4826,6 +4834,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4826,6 +4904,7 @@ export default function ChatView(props: ChatViewProps) {
                  />
  
                  <ThreadDetailsPanelHost
@@ -180,14 +542,173 @@ index b36873a6..8e5fea42 100644
                    anchor={threadPanelPopoverAnchorRef}
                    handle={threadPanelPopoverHandle}
                    forceNewWorktree={multipleModelSelections !== null}
-@@ -4931,6 +4940,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4889,6 +4968,10 @@ export default function ChatView(props: ChatViewProps) {
+                   onAddProjectScript={saveProjectScriptStable}
+                   onUpdateProjectScript={updateProjectScriptStable}
+                   onDeleteProjectScript={deleteProjectScriptStable}
++                  onCompactContext={
++                    compactThreadUnavailable ? undefined : onComposerCompactContextStable
++                  }
++                  compactDisabled={compactDisabled}
+                   usage={{
+                     providerInstanceId: activeProviderInstanceId,
+                     model: activeUsageModel,
+@@ -4931,6 +5014,8 @@ export default function ChatView(props: ChatViewProps) {
          ) : null}
        </div>
  
 +      {embedded ? null : <div ref={setDetailsDock} data-cal-dock />}
++      </div>
        {rightPanelPresent && activeThreadRef && !embedded ? (
          <ChatRightPanel
            ref={rightPanelTabsRef}
+diff --git a/apps/web/src/components/GitActionsControl.tsx b/apps/web/src/components/GitActionsControl.tsx
+index fca4de98..1946da20 100644
+--- a/apps/web/src/components/GitActionsControl.tsx
++++ b/apps/web/src/components/GitActionsControl.tsx
+@@ -33,6 +33,7 @@ import { flushSync } from "react-dom";
+ import {
+   CheckIcon,
+   ChevronDownIcon,
++  EllipsisIcon,
+   CloudDownloadIcon,
+   CloudUploadIcon,
+   FileDiffIcon,
+@@ -158,6 +159,8 @@ export interface GitActionsBranchFollower {
+ }
+ 
+ interface GitActionsViewProps {
++  /** As buttons at the end of the branch's row. */
++  besideBranch?: boolean;
+   compact?: boolean;
+   showActions?: boolean;
+   showChanges?: boolean;
+@@ -1027,6 +1030,7 @@ function CheckoutGitActionsControl({
+   branchFollower,
+   quietUntilWork = false,
+   changesBaseRef = null,
++  besideBranch = false,
+   compact = false,
+   showActions = true,
+   showChanges = true,
+@@ -1683,6 +1687,8 @@ function CheckoutGitActionsControl({
+ 
+   if (!gitCwd) return null;
+ 
++  const inline = besideBranch && !gitActionProgress && !visibleInlineSuccess;
++  const ActionsIcon = inline ? EllipsisIcon : ChevronDownIcon;
+   return (
+     <>
+       {!showActions ? null : !isRepo ? (
+@@ -1704,10 +1710,12 @@ function CheckoutGitActionsControl({
+           role="group"
+           aria-label={target ? gt`Git actions for ${{ name: target.name }}` : gt`Git actions`}
+           ref={panelAnchorRef}
++          data-panel-inline-actions={inline || undefined}
+           onPointerEnter={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
+           onFocus={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
+           className={cn(
+             "shrink-0",
++            besideBranch && (inline ? "order-2" : "order-3 basis-full"),
+             THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
+             gitActionProgress && "bg-black/[0.035] dark:bg-white/[0.055]",
+           )}
+@@ -1838,12 +1846,15 @@ function CheckoutGitActionsControl({
+                     </>
+                   }
+                 >
+-                  <ChevronDownIcon
+-                    aria-hidden="true"
+-                    className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
+-                  />
++                  <ActionsIcon aria-hidden="true" className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
+                 </SharedTooltipTrigger>
+-                <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
++                <MenuPopup
++                  align="end"
++                  anchor={panelAnchorRef}
++                  className={
++                    inline ? "w-[min(17rem,var(--available-width))]" : "w-(--anchor-width)"
++                  }
++                >
+                   {gitItems}
+                 </MenuPopup>
+               </Menu>
+@@ -1861,17 +1872,20 @@ function CheckoutGitActionsControl({
+                 variant="ghost"
+                 size="sm"
+                 part="row"
++                data-changes-beside-branch={besideBranch || undefined}
+                 disabled={!onOpenChanges}
+                 onClick={onOpenChanges}
+               />
+             }
+           >
+-            <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
++            {besideBranch ? null : (
++              <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
++            )}
+             <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+-              <span className="shrink-0">
++              <span className={besideBranch ? "sr-only" : "shrink-0"}>
+                 <T>Changes</T>
+               </span>
+-              {changesBaseLabel ? (
++              {changesBaseLabel && !besideBranch ? (
+                 <SharedTooltipTrigger
+                   render={
+                     <span
+diff --git a/apps/web/src/components/RightPanelTabs.tsx b/apps/web/src/components/RightPanelTabs.tsx
+index 0933370c..2b7fa1f3 100644
+--- a/apps/web/src/components/RightPanelTabs.tsx
++++ b/apps/web/src/components/RightPanelTabs.tsx
+@@ -566,8 +566,8 @@ function RightPanelEmptyState(props: {
+           <T>Open a surface</T>
+         </h3>
+         <div className="flex flex-col gap-0.5">
+-          {actions.map((action) =>
+-            action.available ? (
++          {/* Only what opens now; the rest would be rows that do nothing. */}
++          {availableActions.map((action) => (
+               <div
+                 key={action.label}
+                 className="group relative"
+@@ -629,25 +629,7 @@ function RightPanelEmptyState(props: {
+                   </Menu>
+                 ) : null}
+               </div>
+-            ) : (
+-              <DisabledReasonTooltip
+-                key={action.label}
+-                reason={action.disabledReason}
+-                trigger={
+-                  <div
+-                    role="button"
+-                    tabIndex={0}
+-                    aria-disabled="true"
+-                    className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm opacity-50"
+-                  >
+-                    {actionIcon(action, "size-4")}
+-                    <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+-                    <Kbd>{action.shortcut}</Kbd>
+-                  </div>
+-                }
+-              />
+-            ),
+-          )}
++          ))}
+         </div>
+       </div>
+     </div>
+@@ -1861,7 +1843,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+                     sideOffset={6}
+                     onKeyDownCapture={handleAddSurfaceMenuKeyDown}
+                   >
+-                    {addSurfaceActions.map((action) => {
++                    {addSurfaceActions.filter((action) => action.available).map((action) => {
+                       const Icon = action.icon;
+                       if (action.label === "Browser" && action.available) {
+                         return (
 diff --git a/apps/web/src/components/Sidebar.motion.ts b/apps/web/src/components/Sidebar.motion.ts
 index f9217bca..829d30c6 100644
 --- a/apps/web/src/components/Sidebar.motion.ts
@@ -233,7 +754,7 @@ index f9217bca..829d30c6 100644
                entering.set(node, { animation, travel });
                animation.addEventListener(
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index b4ca6304..8235e8e0 100644
+index b4ca6304..1d106836 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
 @@ -81,7 +81,7 @@ import {
@@ -263,6 +784,15 @@ index b4ca6304..8235e8e0 100644
  const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
  const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
  const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
+@@ -582,7 +584,7 @@ function useSidebarThreads(input: {
+   );
+   const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
+     WORKING_SHELF_EXPANDED_KEY,
+-    false,
++    true,
+     Schema.Boolean,
+   );
+   // Shared with the old per-project sidebar, so folders keep their open state.
 @@ -1221,6 +1223,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      setPersistedProjectScopeKeys(keys);
      scrollSidebarToTop(sidebarContentRef.current);
@@ -367,7 +897,7 @@ index acfb38e6..e890d86f 100644
          "mx-auto flex w-full flex-col gap-6 px-5 pt-6 pb-12 sm:px-6",
          WIDTH_CLASS[width],
 diff --git a/apps/web/src/components/chat/ChatCanvas.tsx b/apps/web/src/components/chat/ChatCanvas.tsx
-index f91b8135..e39a8fb5 100644
+index f91b8135..04676258 100644
 --- a/apps/web/src/components/chat/ChatCanvas.tsx
 +++ b/apps/web/src/components/chat/ChatCanvas.tsx
 @@ -9,9 +9,7 @@ import {
@@ -429,18 +959,19 @@ index f91b8135..e39a8fb5 100644
            narrowestWidth: previous.transition
              ? Math.min(sampled.narrowestWidth, previous.narrowestWidth ?? previous.width)
              : sampled.narrowestWidth,
-@@ -147,6 +145,10 @@ export function ChatCanvas({
+@@ -147,6 +145,11 @@ export function ChatCanvas({
              transition: { from: transitionWidths.from, endWidth: transitionWidths.endWidth },
            }),
            height: element.clientHeight,
-+          dockableWidth: transitionWidths?.dockableWidth ?? width + docked,
++          // Beside an open side panel the details float over the chat instead.
++          dockableWidth: rightPanelOpen ? 0 : (transitionWidths?.dockableWidth ?? width + docked),
 +          dockHeight: column
 +            ? Math.round(column.getBoundingClientRect().bottom - canvasBounds.top)
 +            : element.clientHeight,
            padding: Number.parseFloat(styles.paddingLeft),
            maxChatWidth: Number.parseFloat(styles.width),
            maxHtmlPreviewWidth: Number.parseFloat(getComputedStyle(htmlPreviewProbe).width),
-@@ -181,18 +183,7 @@ export function ChatCanvas({
+@@ -181,18 +184,7 @@ export function ChatCanvas({
        stopObservingComposer?.();
      };
    }, [store, composerOverlayElement, timelineElement, detailsCardTopInset, rightPanelOpen]);
@@ -538,6 +1069,66 @@ index 6aae9f3f..d875a26c 100644
                  onError={() => {
                    setFailedImageSrc(item.src);
                    setEditing(false);
+diff --git a/apps/web/src/components/chat/OpenInPicker.tsx b/apps/web/src/components/chat/OpenInPicker.tsx
+index 2b70135b..4156026f 100644
+--- a/apps/web/src/components/chat/OpenInPicker.tsx
++++ b/apps/web/src/components/chat/OpenInPicker.tsx
+@@ -66,6 +66,7 @@ export const OpenInPicker = memo(function OpenInPicker({
+   availableEditors,
+   openInCwd,
+   openInCwdIsFile = false,
++  inlineActions = false,
+   compact = false,
+   enableShortcut = true,
+   displayMode = "toolbar",
+@@ -76,6 +77,8 @@ export const OpenInPicker = memo(function OpenInPicker({
+   availableEditors: ReadonlyArray<EditorId>;
+   openInCwd: string | null;
+   openInCwdIsFile?: boolean;
++  /** In the panel, as icon buttons at the end of another row. */
++  inlineActions?: boolean;
+   compact?: boolean;
+   enableShortcut?: boolean;
+   displayMode?: "toolbar" | "panel";
+@@ -250,6 +253,7 @@ export const OpenInPicker = memo(function OpenInPicker({
+ 
+   return (
+     <ActionGroup
++      data-panel-inline-actions={inlineActions || undefined}
+       aria-label={gt`Open in editor`}
+       role="group"
+       onPointerEnter={(event) => {
+@@ -299,7 +303,7 @@ export const OpenInPicker = memo(function OpenInPicker({
+         <MenuPopup
+           align="end"
+           {...(isPanel ? { anchor: panelAnchorRef } : {})}
+-          className={isPanel ? "w-(--anchor-width)" : undefined}
++          className={isPanel && !inlineActions ? "w-(--anchor-width)" : undefined}
+         >
+           {editorItems}
+         </MenuPopup>
+diff --git a/apps/web/src/components/chat/ThreadDetailsBlocks.tsx b/apps/web/src/components/chat/ThreadDetailsBlocks.tsx
+index 9eadd046..fd8e3eea 100644
+--- a/apps/web/src/components/chat/ThreadDetailsBlocks.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsBlocks.tsx
+@@ -155,7 +155,7 @@ export function ThreadDetailsBlocks(props: {
+               >
+                 <BlockGrip
+                   block={block}
+-                  inset={group === null ? "section" : "row"}
++                  inset={group === null || group === "meters" ? "section" : "row"}
+                   disabled={hiddenWhileDragging.has(block.id)}
+                 />
+                 <div data-thread-details-block>{props.blocks[block.id]}</div>
+@@ -177,7 +177,7 @@ export function ThreadDetailsBlocks(props: {
+                   "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]>*)~&]:border-t",
+                 )}
+               >
+-                {group === null ? (
++                {group === null || group === "meters" ? (
+                   rows
+                 ) : (
+                   <ThreadDetailsSection
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx b/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
 index 850229c3..9f3f9d79 100644
 --- a/apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
@@ -551,16 +1142,17 @@ index 850229c3..9f3f9d79 100644
            handle={fixture.handle}
            contentKey={String(rows)}
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-index bfe69fd0..021c3a07 100644
+index bfe69fd0..26435f17 100644
 --- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import { useGT } from "gt-react";
 +import { createPortal } from "react-dom";
++import { DetailsResizer } from "../../calmer/DetailsResizer";
  import { workspaceAreaProps } from "../../lib/workspaceFocus";
  import {
    useLayoutEffect,
-@@ -51,6 +52,7 @@ function compactRetainedWorkspaceHeight(element: HTMLElement) {
+@@ -51,6 +53,7 @@ function compactRetainedWorkspaceHeight(element: HTMLElement) {
  
  export function ThreadDetailsCard({
    threadRef,
@@ -568,16 +1160,16 @@ index bfe69fd0..021c3a07 100644
    anchor,
    handle,
    contentKey,
-@@ -58,6 +60,8 @@ export function ThreadDetailsCard({
+@@ -58,6 +61,8 @@ export function ThreadDetailsCard({
    children,
  }: {
    threadRef: ScopedThreadRef;
-+  /** The column beside the chat card that shows the details when there is room. */
++  /** The column beside the chat that shows the details when there is room. */
 +  dock: HTMLElement | null;
    anchor: RefObject<Element | null>;
    handle: ReturnType<typeof PopoverCreateHandle>;
    /** Changes when the set of rendered items changes, so cached heights are measured again. */
-@@ -102,6 +106,33 @@ export function ThreadDetailsCard({
+@@ -102,6 +107,33 @@ export function ThreadDetailsCard({
      panels.setThreadPanelOpen(threadRef, "popover", false);
      panels.setThreadPanelOpen(threadRef, "inline", true);
    }, [mode, popoverOpen, threadRef]);
@@ -611,7 +1203,7 @@ index bfe69fd0..021c3a07 100644
    const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
    const { environmentId, threadId } = threadRef;
    // Re-measures when the density or measurement key changes, so each density's
-@@ -151,14 +182,13 @@ export function ThreadDetailsCard({
+@@ -151,14 +183,13 @@ export function ThreadDetailsCard({
      environmentId,
      threadId,
    ]);
@@ -630,7 +1222,7 @@ index bfe69fd0..021c3a07 100644
        onContextMenu={onContextMenu}
        data-thread-details-card
      >
-@@ -196,27 +226,21 @@ export function ThreadDetailsCard({
+@@ -196,27 +227,24 @@ export function ThreadDetailsCard({
          useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
        }}
      >
@@ -664,7 +1256,10 @@ index bfe69fd0..021c3a07 100644
 +              data-density={density}
 +              data-thread-details-panel="inline"
 +            >
-+              <div className="cal-dock-title drag-region">{gt`Details`}</div>
++              <DetailsResizer dock={dock} />
++              <div className="cal-dock-title">
++                <span className="drag-region">{gt`Details`}</span>
++              </div>
 +              {card(true)}
 +            </aside>,
 +            dock,
@@ -673,7 +1268,7 @@ index bfe69fd0..021c3a07 100644
        {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
            mounted, because its exit animation never finishes. Staying in the tree
            lets it close cleanly when the card switches inline. */}
-@@ -240,7 +264,7 @@ export function ThreadDetailsCard({
+@@ -240,7 +268,7 @@ export function ThreadDetailsCard({
        >
          {mode === "popover" ? (
            <div data-density={density} data-thread-details-panel="popover">
@@ -682,6 +1277,19 @@ index bfe69fd0..021c3a07 100644
            </div>
          ) : null}
        </PopoverPopup>
+diff --git a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx b/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
+index a70e18ad..9b3353ed 100644
+--- a/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
+@@ -184,7 +184,7 @@ export function ThreadDetailsMachineLoad({
+       showHeading={false}
+       data-thread-details-compact-rows
+     >
+-      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
++      <div className="grid grid-cols-[minmax(0,1fr)] text-xs">
+         <UsageRow
+           label={gt({ context: "machine load row label" })`CPU`}
+           fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
 diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
 index c390f00c..33302555 100644
 --- a/apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
@@ -695,7 +1303,7 @@ index c390f00c..33302555 100644
            handle={fixture.handle}
            environmentId={threadRef.environmentId}
 diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
-index 9905562a..ba9e67d8 100644
+index 9905562a..8d23312f 100644
 --- a/apps/web/src/components/chat/ThreadDetailsPanel.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
 @@ -57,7 +57,7 @@ import { Menu, MenuPopup } from "../ui/menu";
@@ -707,7 +1315,16 @@ index 9905562a..ba9e67d8 100644
  > {
    forceNewWorktree?: boolean;
    environmentId: EnvironmentId;
-@@ -177,6 +177,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -98,6 +98,8 @@ interface ThreadDetailsPanelProps extends Pick<
+   onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
+   onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
+   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
++  onCompactContext?: (() => void) | undefined;
++  compactDisabled?: boolean;
+   usage: ThreadDetailsUsageInput;
+   taskList: TaskListPlan | null;
+ }
+@@ -177,6 +179,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
    return (
      <ThreadDetailsCard
        threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
@@ -715,6 +1332,632 @@ index 9905562a..ba9e67d8 100644
        anchor={props.anchor}
        handle={props.handle}
        contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
+@@ -230,11 +233,42 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+           // Workspace modes follow the composer's rule, not this folder's own status.
+           showGitControls: props.offersWorkspaceModes,
+         } satisfies ComponentProps<typeof BranchToolbar>;
++        // The editor and Git's actions are buttons in the row they act on, not rows of their own.
++        const editor = show.openIn ? (
++          <OpenInPicker
++            openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
++              props.keybindings,
++              "editor.openFavorite",
++            )}
++            environmentId={props.environmentId}
++            availableEditors={props.availableEditors}
++            openInCwd={props.gitCwd}
++            enableShortcut={props.openInShortcutEnabled}
++            displayMode="panel"
++            inlineActions={show.environment}
++          />
++        ) : null;
++        const gitActions =
++          show.git && props.gitCwd ? (
++            <GitActionsControl
++              besideBranch={show.branch}
++              compact={!show.branch && density !== "full"}
++              showActions={visible.gitActions}
++              showChanges={showChanges}
++              gitCwd={props.gitCwd}
++              name={props.activeProjectName ?? ""}
++              workspaceMutationId={props.workspaceMutationId}
++              activeThreadRef={activeThreadRef}
++              {...(props.draftId ? { draftId: props.draftId } : {})}
++              {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
++            />
++          ) : null;
+         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
+           environment: show.environment ? (
+             <BranchToolbar
+               {...runContextProps}
+               panelSection="machine"
++              trailing={editor}
+               badgeWorkspaceMode={!show.workspace}
+             />
+           ) : null,
+@@ -245,19 +279,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+               machineRowHidden={!show.environment}
+             />
+           ) : null,
+-          openIn: show.openIn ? (
+-            <OpenInPicker
+-              openFavoriteEditorShortcutLabel={shortcutLabelForCommand(
+-                props.keybindings,
+-                "editor.openFavorite",
+-              )}
+-              environmentId={props.environmentId}
+-              availableEditors={props.availableEditors}
+-              openInCwd={props.gitCwd}
+-              enableShortcut={props.openInShortcutEnabled}
+-              displayMode="panel"
+-            />
+-          ) : null,
++          openIn: show.environment ? null : editor,
+           scripts:
+             show.scripts && props.activeProjectScripts ? (
+               <ProjectScriptsControl
+@@ -277,7 +299,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+             show.branch || show.pullRequests ? (
+               <>
+                 {show.branch ? (
+-                  <BranchToolbar layout="panel" panelSection="branch" {...branchToolbarProps} />
++                  <BranchToolbar
++                    layout="panel"
++                    panelSection="branch"
++                    trailing={gitActions}
++                    {...branchToolbarProps}
++                  />
+                 ) : null}
+                 {show.pullRequests ? (
+                   <>
+@@ -291,20 +318,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+                 ) : null}
+               </>
+             ) : null,
+-          git:
+-            show.git && props.gitCwd ? (
+-              <GitActionsControl
+-                compact={density !== "full"}
+-                showActions={visible.gitActions}
+-                showChanges={showChanges}
+-                gitCwd={props.gitCwd}
+-                name={props.activeProjectName ?? ""}
+-                workspaceMutationId={props.workspaceMutationId}
+-                activeThreadRef={activeThreadRef}
+-                {...(props.draftId ? { draftId: props.draftId } : {})}
+-                {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+-              />
+-            ) : null,
++          git: show.branch ? null : gitActions,
+           repositories: show.repositories ? (
+             <ThreadRepositorySections
+               environmentId={props.environmentId}
+@@ -352,7 +366,11 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+           ) : null,
+           context:
+             visible.context && props.usage.contextWindow ? (
+-              <ThreadDetailsContext usage={props.usage.contextWindow} />
++              <ThreadDetailsContext
++                usage={props.usage.contextWindow}
++                onCompact={props.onCompactContext}
++                compactDisabled={props.compactDisabled}
++              />
+             ) : null,
+           machineLoad: visible.machineLoad ? (
+             <ThreadDetailsMachineLoad environmentId={props.environmentId} />
+diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+index 510a3b98..7c39f621 100644
+--- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+@@ -21,7 +21,8 @@ import { Link } from "@tanstack/react-router";
+ import * as Arr from "effect/Array";
+ import * as Schema from "effect/Schema";
+ import { msg, part, plural, useGT, useMessages } from "gt-react";
+-import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
++import { ChevronDownIcon, FoldVerticalIcon, TrendingUpIcon } from "lucide-react";
++import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+ import { useRef, useState, type ReactNode, type RefObject } from "react";
+ 
+ import { useLocalStorage } from "../../hooks/useLocalStorage";
+@@ -168,7 +169,7 @@ export function ThreadDetailsUsage({
+     >
+       <div
+         ref={limitsRef}
+-        className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 gap-y-1 text-xs"
++        className="grid grid-cols-[minmax(0,1fr)] text-xs [&>*]:col-span-1!"
+       >
+         {limits?.needsUsageAccess && providerInstanceId !== null ? (
+           <UsageAccessRow
+@@ -197,6 +198,31 @@ export function ThreadDetailsUsage({
+           const [weekly] = weeklyLimits;
+           const summary = weekly ? [weekly] : limits.length > 3 ? limits.slice(0, 2) : limits;
+           const overflow = (weekly ? weeklyLimits : limits).length - summary.length;
++          const tiles = (
++            <div className="flex flex-col">
++              {limits.flatMap(({ key, reading }) => {
++                const { weeklyMembers } = reading;
++                const props = { anchor: limitsRef, now, showUsed, accountLabel };
++                if (!weeklyMembers) return <LimitRow key={key} {...props} reading={reading} />;
++                return weeklyMembers.map((member) => (
++                  <LimitRow
++                    key={JSON.stringify([key, member.account.key])}
++                    {...props}
++                    member={member}
++                    reading={limitReading(member.window, now, showUsed)}
++                  />
++                ));
++              })}
++            </div>
++          );
++          // The composer already names the one provider in use, so its limits need no heading.
++          if (groups.length === 1 && limits.length <= 4) {
++            return (
++              <div key={key} className="col-span-3 min-w-0">
++                {tiles}
++              </div>
++            );
++          }
+           return (
+             <Collapsible
+               key={key}
+@@ -271,23 +297,7 @@ export function ThreadDetailsUsage({
+                 </span>
+               </CollapsibleTrigger>
+               <CollapsiblePanel>
+-                <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
+-                  {limits.flatMap(({ key, reading }) => {
+-                    const { weeklyMembers } = reading;
+-                    const props = { anchor: limitsRef, now, showUsed, accountLabel };
+-                    if (!weeklyMembers) {
+-                      return <LimitRow key={key} {...props} reading={reading} />;
+-                    }
+-                    return weeklyMembers.map((member) => (
+-                      <LimitRow
+-                        key={JSON.stringify([key, member.account.key])}
+-                        {...props}
+-                        member={member}
+-                        reading={limitReading(member.window, now, showUsed)}
+-                      />
+-                    ));
+-                  })}
+-                </div>
++                {tiles}
+               </CollapsiblePanel>
+             </Collapsible>
+           );
+@@ -346,7 +356,15 @@ function UsageAccessRow({
+ }
+ 
+ /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
+-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
++export function ThreadDetailsContext({
++  usage,
++  onCompact,
++  compactDisabled = false,
++}: {
++  readonly usage: ContextWindowSnapshot;
++  readonly onCompact?: (() => void) | undefined;
++  readonly compactDisabled?: boolean | undefined;
++}) {
+   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
+   const used =
+     maxTokens !== null && usage.usedPercentage !== null
+@@ -391,7 +409,8 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
+       showHeading={false}
+       data-thread-details-compact-rows
+     >
+-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
++      <div className="relative" data-cal-compactable={onCompact ? "" : undefined}>
++      <div className="grid min-w-0">
+         <UsageRow
+           label={gt({ context: "context window row label" })`Context`}
+           fill={used}
+@@ -438,6 +457,26 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
+           }
+         />
+       </div>
++      {onCompact ? (
++        <SharedTooltipTrigger
++          label={gt`Compact context`}
++          render={
++            <ThreadDetailsControl
++              size="xs"
++              variant="ghost"
++              part="icon"
++              panel
++              aria-label={gt`Compact context`}
++              className="absolute end-1 top-1"
++              disabled={compactDisabled}
++              onClick={onCompact}
++            />
++          }
++        >
++          <FoldVerticalIcon aria-hidden className="size-3.5 text-muted-foreground" />
++        </SharedTooltipTrigger>
++      ) : null}
++      </div>
+     </ThreadDetailsSection>
+   );
+ }
+@@ -478,6 +517,51 @@ function limitValueColor(tone: UsageTone) {
+       : "text-foreground";
+ }
+ 
++const METER_ROW_CLASS =
++  "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-2 rounded-lg px-2.5 py-2 text-[13px] leading-4 text-foreground/80 outline-none hover:bg-black/[0.035] hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.05] dark:data-popup-open:bg-white/[0.05] *:first:min-w-0 *:first:flex-1";
++
++/** The bar under a meter's label and value. The tick marks the pace, or where the context compacts. */
++function MeterBar({
++  fill,
++  tone,
++  tick,
++  muted = false,
++}: {
++  readonly fill: number;
++  readonly tone: UsageTone;
++  readonly tick: number | null;
++  readonly muted?: boolean;
++}) {
++  return (
++    <span
++      aria-hidden
++      className="relative h-1 basis-full rounded-full bg-foreground/10 forced-colors:outline"
++    >
++      {fill > 0 ? (
++        <span
++          className={cn(
++            "absolute inset-y-0 start-0 rounded-full forced-colors:bg-[Highlight]",
++            tone === "error"
++              ? "bg-error"
++              : tone === "warning"
++                ? "bg-warning"
++                : muted
++                  ? "bg-muted-foreground"
++                  : "bg-foreground/70",
++          )}
++          style={{ width: `max(${fill}%, 4px)` }}
++        />
++      ) : null}
++      {tick !== null ? (
++        <span
++          className="absolute -top-0.5 h-2 w-0.5 rounded-full bg-foreground/60 ring-2 ring-background"
++          style={{ insetInlineStart: `clamp(0px, ${tick}%, calc(100% - 2px))` }}
++        />
++      ) : null}
++    </span>
++  );
++}
++
+ function LimitRow({
+   anchor,
+   reading,
+@@ -536,7 +620,6 @@ function LimitRow({
+       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
+       : gt`${{ label: window.label }}: ${{ left }}% left`;
+   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
+-  const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
+   return (
+     <Tooltip>
+       <TooltipTrigger
+@@ -550,46 +633,25 @@ function LimitRow({
+               ...timing,
+               ...(account ? [account] : []),
+             ].join(". ")}
+-            className={cn(
+-              "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
+-              wide ? "basis-full" : "basis-[45%]",
+-            )}
++            className={METER_ROW_CLASS}
+           />
+         }
+       >
+-        <span
+-          aria-hidden
+-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-foreground/[0.035] dark:bg-foreground/[0.055]"
+-        >
+-          <span
+-            className={cn(
+-              "absolute inset-y-0 start-0",
+-              tone === "error"
+-                ? "bg-error/15"
+-                : tone === "warning"
+-                  ? "bg-warning/15"
+-                  : "bg-foreground/10",
+-            )}
+-            style={{ width: `${displayed}%` }}
+-          />
+-          {tick !== null ? (
+-            <span
+-              className="absolute inset-y-0 w-px border-y-5 border-foreground/50"
+-              style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
+-            />
+-          ) : null}
+-        </span>
+-        <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+-          {window.label}
++        <span className="flex min-w-0 items-baseline gap-2">
++          <span className={cn(reset && !name && "shrink-0", "truncate")}>{window.label}</span>
+           {chip ? (
+             <AccountChip email={chip} />
+           ) : name ? (
+             <span className="truncate text-muted-foreground">{name}</span>
++          ) : reset ? (
++            <span className="truncate text-xs text-muted-foreground">
++              {gt({ context: "time until a usage limit resets" })`resets in ${{ duration: reset.duration }}`}
++            </span>
+           ) : null}
+         </span>
+         <span
+           className={cn(
+-            "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
++            "inline-flex shrink-0 items-center gap-1 font-medium tabular-nums",
+             limitValueColor(tone),
+             tone && "light:brightness-85",
+           )}
+@@ -597,6 +659,7 @@ function LimitRow({
+           {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
+           {displayed}%
+         </span>
++        <MeterBar fill={displayed} tone={tone} tick={tick} />
+       </TooltipTrigger>
+       <TooltipPopup anchor={anchor} side="left" sideOffset={16} describesTrigger={false}>
+         <div className="flex flex-col gap-0.5 text-muted-foreground">
+@@ -643,7 +706,7 @@ export function UsageRow({
+   const rowProps = {
+     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
+     className: cn(
+-      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
++      METER_ROW_CLASS,
+       opensUsage
+         ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"
+         : "cursor-default",
+@@ -661,41 +724,12 @@ export function UsageRow({
+           )
+         }
+       >
+-        <span className="max-w-28 truncate text-muted-foreground group-hover:text-foreground">
++        <span className="min-w-0 truncate">
+           {label}
+         </span>
+-        {fill !== null ? (
+-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
+-            {fill > 0 ? (
+-              <span
+-                className={cn(
+-                  "absolute inset-y-0 left-0 rounded-full",
+-                  "forced-colors:bg-[Highlight]",
+-                  tone === "error"
+-                    ? "bg-error"
+-                    : tone === "warning"
+-                      ? "bg-warning"
+-                      : muted
+-                        ? "bg-muted-foreground"
+-                        : "bg-foreground/80",
+-                )}
+-                style={{ width: `max(${fill}%, 6px)` }}
+-              />
+-            ) : null}
+-            {tick !== null ? (
+-              <span
+-                aria-hidden
+-                className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
+-                style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+-              />
+-            ) : null}
+-          </span>
+-        ) : null}
+         <span
+           className={cn(
+-            // Text-only rows span the bar column so they never widen the shared value column.
+-            "text-end font-medium whitespace-nowrap tabular-nums",
+-            fill === null && "col-span-2",
++            "ms-auto font-medium whitespace-nowrap tabular-nums",
+             tone === "error"
+               ? "text-error-foreground"
+               : tone === "warning"
+@@ -707,6 +741,7 @@ export function UsageRow({
+         >
+           {value}
+         </span>
++        {fill !== null ? <MeterBar fill={fill} tone={tone} tick={tick} muted={muted} /> : null}
+       </TooltipTrigger>
+       {/* Rows sit 8px inside the card; clear its edge instead of overlapping it. */}
+       <TooltipPopup side="left" sideOffset={16} describesTrigger={description.length === 0}>
+diff --git a/apps/web/src/components/chat/ThreadErrorBanner.tsx b/apps/web/src/components/chat/ThreadErrorBanner.tsx
+index 0c388af1..742e4e9d 100644
+--- a/apps/web/src/components/chat/ThreadErrorBanner.tsx
++++ b/apps/web/src/components/chat/ThreadErrorBanner.tsx
+@@ -56,6 +56,10 @@ export function getThreadErrorBannerMessage(error: string): string {
+     : error;
+ }
+ 
++/** The notice for this error offers a way out, not only the message. */
++export const hasThreadErrorAction = (code: string | null) =>
++  code === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE || code === CHATGPT_USAGE_LIMIT_CODE;
++
+ export function getThreadErrorBannerKey(
+   threadKey: string,
+   error: string | null,
+diff --git a/apps/web/src/components/chat/ThreadRepositorySections.tsx b/apps/web/src/components/chat/ThreadRepositorySections.tsx
+index 2d243198..a25adac5 100644
+--- a/apps/web/src/components/chat/ThreadRepositorySections.tsx
++++ b/apps/web/src/components/chat/ThreadRepositorySections.tsx
+@@ -148,10 +148,11 @@ const RepositorySection = memo(function RepositorySection(props: {
+           </div>
+         }
+       >
+-        <Chevron
+-          className={cn(THREAD_DETAILS_PANEL_CHEVRON_CLASS, !expandable && "invisible")}
+-          aria-hidden
+-        />
++        {expandable ? (
++          <Chevron className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} aria-hidden />
++        ) : (
++          <FolderGitIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
++        )}
+         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+           <span dir={textDirection(props.name)} className="min-w-0 max-w-2/3 truncate">
+             {props.name}
+@@ -160,10 +161,11 @@ const RepositorySection = memo(function RepositorySection(props: {
+             dir={detailDir}
+             className="min-w-0 flex-1 truncate font-normal text-muted-foreground"
+           >
+-            {detail}
++            {/* A detached checkout has no name to show; the tooltip says so. */}
++            {summary?.isRepository && summary.branch === null ? null : detail}
+           </span>
+           {summary?.isRepository ? (
+-            <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
++            <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums">
+               {summary.pullRequest ? (
+                 <span className="font-sans font-normal text-muted-foreground">
+                   #{summary.pullRequest.number}
+diff --git a/apps/web/src/components/chat/ThreadServersPanel.tsx b/apps/web/src/components/chat/ThreadServersPanel.tsx
+index c4a89c4a..d82b9df6 100644
+--- a/apps/web/src/components/chat/ThreadServersPanel.tsx
++++ b/apps/web/src/components/chat/ThreadServersPanel.tsx
+@@ -218,15 +218,17 @@ function ThreadServersList(props: ThreadServersPanelProps) {
+                   {/* The end padding keeps text clear of the stop button. */}
+                   <span
+                     className={cn(
+-                      "flex min-w-0 flex-1 flex-col gap-0.5",
+-                      actionCount === 1 && "pe-6",
+-                      actionCount === 2 && "pe-12",
++                      "flex min-w-0 flex-1 items-baseline justify-between gap-2",
++                      actionCount === 1 &&
++                        (forward ? "pe-6" : "group-hover:pe-6 group-focus-within:pe-6"),
++                      actionCount === 2 &&
++                        (forward ? "pe-12" : "group-hover:pe-12 group-focus-within:pe-12"),
+                     )}
+                   >
+-                    <span className="truncate text-sm font-medium leading-4 text-foreground/85">
++                    <span className="shrink-0 text-[13px] font-medium leading-4 text-foreground/85">
+                       localhost:{server.port}
+                     </span>
+-                    <span className="truncate text-2xs font-normal leading-4 text-muted-foreground">
++                    <span className="truncate text-xs font-normal leading-4 text-muted-foreground">
+                       {[
+                         // First, so the narrow panel truncates the less useful parts.
+                         forward
+@@ -234,9 +236,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
+                               context: "a remote dev server reachable on this machine's port",
+                             })`Forwarded to :${{ port: forward.localPort }}`
+                           : null,
+-                        server.terminal === null
+-                          ? gt({ context: "who started a dev server" })`Agent`
+-                          : gt({ context: "who started a dev server" })`Terminal`,
+                         server.processName,
+                       ]
+                         .filter(Boolean)
+@@ -245,6 +244,10 @@ function ThreadServersList(props: ThreadServersPanelProps) {
+                   </span>
+                 </TooltipTrigger>
+                 <TooltipPopup side="left">
++                  {/* Who started it, here rather than on the row, which is short on room. */}
++                  {server.terminal === null
++                    ? gt({ context: "who started a dev server" })`Started by the agent.`
++                    : gt({ context: "who started a dev server" })`Started in a terminal.`}{" "}
+                   <T>
+                     Open in the browser panel. <Var>{externalClickLabel}</Var> for your browser.
+                   </T>
+diff --git a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx b/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
+index c19e7d46..e2a28e96 100644
+--- a/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
++++ b/apps/web/src/components/chat/TimelinePendingApprovalRow.tsx
+@@ -6,7 +6,8 @@ import {
+ } from "@t3tools/client-runtime/state/thread-requests";
+ import { msg, T, useMessages, type Msg } from "gt-react";
+ import { ShieldIcon } from "lucide-react";
+-import { memo, use } from "react";
++import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
++import { memo, use, type ComponentProps } from "react";
+ import { type PendingApproval } from "../../session-logic";
+ import { InlineButton } from "../ui/button";
+ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+@@ -34,11 +35,42 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
+ }) {
+   const { respondingRequestIds, canOperateThread, onRespondToApproval, activeThreadEnvironmentId } =
+     use(TimelineRowCtx);
++  return (
++    <PendingApprovalCard
++      approval={approval}
++      environmentId={activeThreadEnvironmentId}
++      canOperateThread={canOperateThread}
++      isResponding={respondingRequestIds.includes(approval.requestId)}
++      onRespondToApproval={onRespondToApproval}
++    />
++  );
++});
++
++export const pendingApprovalLabel = (approval: PendingApproval) =>
++  approval.pushHooks
++    ? PUSH_HOOKS_APPROVAL_LABEL
++    : APPROVAL_PRESENTATION[approval.requestKind].label;
++
++export const PendingApprovalCard = memo(function PendingApprovalCard({
++  approval,
++  environmentId,
++  canOperateThread,
++  isResponding,
++  onRespondToApproval,
++}: {
++  approval: PendingApproval;
++  environmentId: EnvironmentId;
++  canOperateThread: boolean;
++  isResponding: boolean;
++  onRespondToApproval:
++    | ComponentProps<typeof ComposerPendingApprovalActions>["onRespondToApproval"]
++    | undefined;
++}) {
+   const m = useMessages();
+   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
+   // T3 Code's own question reads as the app asking: a plain sentence, then what it names.
+   const { pushHooks } = approval;
+-  const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
++  const label = pendingApprovalLabel(approval);
+   const canRespond = approval.responseCapability === "live";
+   return (
+     <div
+@@ -102,10 +134,10 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
+         onRespondToApproval ? (
+           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+             <ComposerPendingApprovalActions
+-              environmentId={activeThreadEnvironmentId}
++              environmentId={environmentId}
+               requestId={approval.requestId}
+               disabled={!canOperateThread}
+-              isResponding={respondingRequestIds.includes(approval.requestId)}
++              isResponding={isResponding}
+               canRespond={canRespond}
+               options={approval.options}
+               onRespondToApproval={onRespondToApproval}
+diff --git a/apps/web/src/components/chat/TimelineV2EventRow.tsx b/apps/web/src/components/chat/TimelineV2EventRow.tsx
+index fd784315..a833fe4b 100644
+--- a/apps/web/src/components/chat/TimelineV2EventRow.tsx
++++ b/apps/web/src/components/chat/TimelineV2EventRow.tsx
+@@ -1,5 +1,6 @@
+ import { useGT } from "gt-react";
+ import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
++import { DockedRequest } from "../../calmer/ThreadRequest";
+ import { WorkLogBlock } from "./WorkLog";
+ import { use } from "react";
+ import { V2LifecycleRow } from "./V2LifecycleRow";
+@@ -13,6 +14,7 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+   const ctx = use(TimelineRowCtx);
+   const gt = useGT();
+   const { item, visibility } = row.projectedItem;
++  const docked = use(DockedRequest) === item.id;
+   const retryRunId =
+     visibility === "local" &&
+     item.type === "run_interrupt_result" &&
+@@ -49,6 +51,7 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
+       </WorkLogBlock>
+     );
+   }
++  if (docked) return null;
+   if (item.type === "secret_request") {
+     return (
+       <SecretRequestCard
 diff --git a/apps/web/src/components/chat/ZoomableImage.tsx b/apps/web/src/components/chat/ZoomableImage.tsx
 index efe65684..a15a1321 100644
 --- a/apps/web/src/components/chat/ZoomableImage.tsx
@@ -1110,6 +2353,60 @@ index 72546cd0..61c283f1 100644
 -    chatLaneInsetEnd: `max(0px, min(${lane.liveCardReserve} - ${padding - DETAILS_CARD_CLEARANCE}px, 2 * ${lane.liveCardReserve} + ${DETAILS_CARD_CLEARANCE * 2 + maxChatWidth}px - 100%), 100% - ${lane.maxChatLeft * 2 + maxChatWidth}px)`,
 -  };
 -}
+diff --git a/apps/web/src/components/chat/threadDetailsItems.ts b/apps/web/src/components/chat/threadDetailsItems.ts
+index 60c2b6d1..a8c64f99 100644
+--- a/apps/web/src/components/chat/threadDetailsItems.ts
++++ b/apps/web/src/components/chat/threadDetailsItems.ts
+@@ -98,6 +98,13 @@ export const THREAD_DETAILS_BLOCKS = [
+   { id: "branch", group: "versionControl", label: msg("Branch and pull request") },
+   { id: "git", group: "versionControl", label: msg("Git actions") },
+   { id: "repositories", group: "versionControl", label: msg("Repositories") },
++  { id: "usage", group: "meters", label: msg("Usage limits") },
++  { id: "context", group: "meters", label: msg("Context window") },
++  {
++    id: "machineLoad",
++    group: "meters",
++    label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
++  },
+   {
+     id: "servers",
+     group: null,
+@@ -106,13 +113,6 @@ export const THREAD_DETAILS_BLOCKS = [
+   { id: "automations", group: null, label: msg("Automations") },
+   { id: "relationships", group: null, label: msg("Lineage and side chats") },
+   { id: "tasks", group: null, label: msg("Agent tasks") },
+-  { id: "usage", group: null, label: msg("Usage limits") },
+-  { id: "context", group: null, label: msg("Context window") },
+-  {
+-    id: "machineLoad",
+-    group: null,
+-    label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
+-  },
+ ] as const;
+ 
+ export type ThreadDetailsBlockId = (typeof THREAD_DETAILS_BLOCKS)[number]["id"];
+diff --git a/apps/web/src/components/chat/threadSelections.ts b/apps/web/src/components/chat/threadSelections.ts
+index 4efd986c..edf7e221 100644
+--- a/apps/web/src/components/chat/threadSelections.ts
++++ b/apps/web/src/components/chat/threadSelections.ts
+@@ -109,6 +109,17 @@ export const selectConversationRows = (rows: Rows) =>
+       (row.item.type === "user_message" || row.item.type === "user_input_request"),
+   );
+ 
++/** Requests the dock above the composer may answer, and the errors the timeline already shows. */
++export const selectAttentionRows = (rows: Rows) =>
++  rows.filter(
++    ({ item }) =>
++      item.type === "secret_request" ||
++      item.type === "feedback_request" ||
++      item.type === "handoff_request" ||
++      item.type === "link_request" ||
++      (item.type === "error" && item.status === "failed"),
++  );
++
+ export const selectCompactionRows = (rows: Rows) =>
+   rows.filter((row) => row.item.type === "compaction");
+ 
 diff --git a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx b/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
 index cfd5ec22..b5f58c36 100644
 --- a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
@@ -1562,10 +2859,15 @@ index 71e24284..ddb324a4 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index f7f47ccb..bfad3b11 100644
+index f7f47ccb..88f8be2d 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-@@ -187,21 +187,6 @@ export type SidebarProviderEntry = Pick<
+@@ -1,3 +1,4 @@
++import { useThreadAsk } from "../../calmer/threadAsk";
+ import { formatModelSlugName } from "@t3tools/shared/model";
+ import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
+ import { useAtomMount, useAtomValue } from "@effect/atom-react";
+@@ -187,21 +188,6 @@ export type SidebarProviderEntry = Pick<
    | "acpRegistryIconUrl"
    | "models"
  >;
@@ -1587,7 +2889,7 @@ index f7f47ccb..bfad3b11 100644
  // Subscribes to the minute tick itself, so only the label re-renders each
  // minute. The minute is passed as the clock so it is the formatter's input.
  export function RelativeTimeLabel(props: { timestamp: string | null }) {
-@@ -603,7 +588,7 @@ export function sidebarCardHeightRem(input: {
+@@ -603,7 +589,7 @@ export function sidebarCardHeightRem(input: {
    reservesWrappedTitle: boolean;
  }): number {
    return (
@@ -1596,7 +2898,7 @@ index f7f47ccb..bfad3b11 100644
        20 +
        (input.middleFolds ? 0 : 24) +
        (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
-@@ -725,7 +710,39 @@ export function TopStatusIcon(props: {
+@@ -725,7 +711,39 @@ export function TopStatusIcon(props: {
    const Icon = TOP_STATUS_ICONS[props.icon];
    // Icons center on the line box; Inter's caps sit half a pixel above its middle.
    return (
@@ -1637,7 +2939,26 @@ index f7f47ccb..bfad3b11 100644
    );
  }
  
-@@ -1656,10 +1673,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1135,6 +1153,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+     isSelected,
+   });
+   const isWokeStatus = topStatus?.icon === "woke";
++  // What the thread waits for, in the request's own words. A subagent's shows on its parent's row.
++  const ask = useThreadAsk({
++    threadRef,
++    enabled: leaseLiveStatus && (status === "approval" || status === "input"),
++    ownAsk: thread.hasPendingApprovals || thread.hasPendingUserInput,
++    childAsk: thread.pendingSubagentRequest != null,
++  });
++  const askLine = ask?.text ? (
++    <span className="cal-ask">
++      <span dir="auto">{ask.childTitle ? `${ask.childTitle}: ${ask.text}` : ask.text}</span>
++    </span>
++  ) : null;
+ 
+   const branchMismatch = resolveLocalCheckoutBranchMismatch({
+     effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
+@@ -1656,10 +1686,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
        </SharedTooltipTrigger>
      ) : null;
    // The status takes the time's place, wherever the layout puts the time.
@@ -1651,7 +2972,7 @@ index f7f47ccb..bfad3b11 100644
    ) : null;
    const itemNode = (token: SidebarRowToken): ReactNode => {
      switch (token.id) {
-@@ -1737,7 +1754,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1737,7 +1767,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          return (
            // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
            <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
@@ -1660,16 +2981,40 @@ index f7f47ccb..bfad3b11 100644
            </span>
          );
        case "title":
-@@ -1894,6 +1911,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1862,7 +1892,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+   const topTokens = tokensFor("top").filter((token) => token !== slotTime);
+   // The pin sits after a leading project icon, where it sat before the line could be arranged.
+   const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
+-  const metaLine = bottomFolds ? null : (
++  const metaLine = askLine ?? (bottomFolds ? null : (
+     <div
+       className={cn(
+         // A kept line holds its height with nothing on it.
+@@ -1876,7 +1906,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+     >
+       {renderLine("bottom", tokensFor("bottom"))}
+     </div>
+-  );
++  ));
+   const titleLineItems = renderLine("middle", tokensFor("middle"));
+   // Matches the rendered height so content-visibility reserves the right space before a row paints.
+   // A growing title is hinted at one line: a card that has not painted yet can be one line short.
+@@ -1894,18 +1924,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      const outline = variant === "outline";
      const multiline = variant === "folder-multiline" || outline;
      const inFolder = variant === "folder" || multiline;
++    const stacked = multiline || askLine !== null;
 +    // Under a folder the status sits below the project icon, in the indent that is empty anyway.
 +    const statusInIndent = inFolder && !outline;
      // content-visibility clips a box's contents to that box, and an outline row's connector crosses
      // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
      // sizes the content box, so the surface's hint leaves out its own block padding.
-@@ -1905,7 +1924,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+     const skipOffscreenClassName = cn(
+       "[content-visibility:auto]",
+-      metaLine !== null && multiline
++      metaLine !== null && stacked
+         ? outline
+           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
            : "[contain-intrinsic-size:auto_--spacing(13.5)]"
          : outline
            ? "[contain-intrinsic-size:auto_--spacing(6)]"
@@ -1678,9 +3023,12 @@ index f7f47ccb..bfad3b11 100644
      );
      // Outline rows show no time, so the hover controls take their own room instead of covering
      // the traits at the end of the line.
-@@ -1980,9 +1999,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1978,11 +2011,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+               className={cn(
+                 rowSurfaceClassName,
                  outline && skipOffscreenClassName,
-                 multiline
+-                multiline
++                stacked
                    ? "flex flex-col justify-center px-2.5 py-1.5"
 -                  : "flex h-9 items-center gap-2.5 px-2.5",
 +                  : "flex h-8.5 items-center gap-2 px-2",
@@ -1690,19 +3038,19 @@ index f7f47ccb..bfad3b11 100644
                )}
                onClick={handleClick}
                onPointerEnter={intentPrefetch.onPointerEnter}
-@@ -1995,7 +2014,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1995,7 +2028,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
            }
          >
            {/* `contents` keeps one-line rows a single flex row. */}
 -          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-+          <div className={multiline
++          <div className={stacked
 +                ? cn("flex h-6 min-w-0 items-center", outline ? "gap-2.5" : "gap-2")
 +                : "contents"
 +            }>
              {inFolder || !shows("projectIcon") ? null : (
                <span
                  className={cn(
-@@ -2014,6 +2036,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2014,6 +2050,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                </span>
              )}
              {outline && shows("projectIcon") ? projectFavicon : null}
@@ -1712,7 +3060,7 @@ index f7f47ccb..bfad3b11 100644
              {draftIndicator}
              {title}
              {outline ? (
-@@ -2039,7 +2064,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2039,7 +2078,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                <span
                  className={cn(
                    "relative flex h-6 shrink-0 items-center justify-end",
@@ -1721,7 +3069,7 @@ index f7f47ccb..bfad3b11 100644
                    props.sweepAction !== null && "hidden",
                    jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                  )}
-@@ -2057,28 +2082,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2057,28 +2096,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                    )}
                  >
@@ -1754,7 +3102,16 @@ index f7f47ccb..bfad3b11 100644
                    ) : outline ? null : (
                      <span className="text-xs">
                        <RelativeTimeLabel
-@@ -2225,7 +2238,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2175,7 +2202,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+             )}
+             {props.sweepAction !== null ? dragDestination : null}
+           </div>
+-          {multiline ? metaLine : null}
++          {stacked ? metaLine : null}
+         </ThreadHoverCardTrigger>
+       </li>
+     );
+@@ -2225,7 +2252,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              unstyled contents would overflow a fixed height onto the next card. */}
          <div
            className={cn(
@@ -1763,7 +3120,7 @@ index f7f47ccb..bfad3b11 100644
              titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
            )}
            style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
-@@ -2276,8 +2289,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2276,8 +2303,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
                    )}
                  >
@@ -1786,6 +3143,20 @@ index cd4e6a1c..1c6d9624 100644
  const THREAD_SIDEBAR_MIN_WIDTH = THREAD_SIDEBAR_MIN_WIDTH_REM * 16;
  export const THREAD_MAIN_CONTENT_MIN_WIDTH = 40 * 16;
  
+diff --git a/apps/web/src/components/ui/popover.tsx b/apps/web/src/components/ui/popover.tsx
+index 851b0f5b..d5cd110e 100644
+--- a/apps/web/src/components/ui/popover.tsx
++++ b/apps/web/src/components/ui/popover.tsx
+@@ -130,7 +130,8 @@ function PopoverPopup({
+               tooltipStyle && padding === "default"
+                 ? "py-1 [--viewport-inline-padding:--spacing(2)]"
+                 : popoverViewportPaddingClassName[padding],
+-              !tooltipStyle && "not-data-transitioning:overflow-y-auto",
++              // A panel scrolls inside its own card; scrolling here would clip the card's shadow.
++              !tooltipStyle && variant !== "panel" && "not-data-transitioning:overflow-y-auto",
+               variant === "panel" &&
+                 "overflow-visible py-2 [--viewport-inline-padding:--spacing(2)]",
+             )}
 diff --git a/apps/web/src/hooks/useSettings.ts b/apps/web/src/hooks/useSettings.ts
 index efddd7b9..94d1c10c 100644
 --- a/apps/web/src/hooks/useSettings.ts

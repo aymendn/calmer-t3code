@@ -119,34 +119,39 @@ export function installCalmerMotion(): () => void {
   });
   observers.push(widths);
 
-  /* Rows arriving in the open thread */
+  /* A message just sent. Nothing else in the chat gets an entrance: replies and tool calls appear
+   * in place, and a message that loads, or mounts again on the way back up, was there already. */
   let timeline: Element | null = null;
   let shownThread: string | null = null;
   let quietUntil = 0;
-  let lastPrompt = -Infinity;
+  let sentAt = -Infinity;
   const arrivals = new MutationObserver((records) => {
-    if (performance.now() < quietUntil) return;
+    if (performance.now() - sentAt > 1500 || performance.now() < quietUntil) return;
     for (const { addedNodes } of records) {
       for (const node of addedNodes) {
         if (!(node instanceof Element)) continue;
         const row = node.closest("[data-timeline-row-id]") ?? node.querySelector("[data-timeline-row-id]");
+        if (!row || row.getAttribute("data-message-role") !== "user") continue;
         if (row !== node && !node.contains(row)) continue;
-        if (!row) continue;
-        const user = row.getAttribute("data-message-role") === "user";
-        const peers = timeline?.querySelectorAll(user ? '[data-message-role="user"]' : "[data-timeline-row-id]");
-        // A reply lands above the turn's trailing Working rows, so near the end counts.
-        const tail = user ? 1 : 3;
-        if (!peers || !Array.prototype.slice.call(peers, -tail).includes(row)) continue;
-        if (!user) {
-          replay(row, "cal-row-enter");
-        } else if (performance.now() - lastPrompt > 1000) {
-          // The sent copy of a prompt can replace the optimistic one just after it lands.
-          lastPrompt = performance.now();
-          replay(row, "cal-arrive");
-        }
+        const sent = timeline?.querySelectorAll('[data-message-role="user"]');
+        if (!sent || sent[sent.length - 1] !== row) continue;
+        // One entrance per send: the saved copy can replace this one a moment later.
+        sentAt = -Infinity;
+        replay(row, "cal-arrive");
+        return;
       }
     }
   });
+  const sending = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const composer = event.target.closest('[data-slot="composer-host"]');
+    if (!composer) return;
+    if (event instanceof KeyboardEvent ? event.key === "Enter" && !event.shiftKey : event.target.closest("button")) {
+      sentAt = performance.now();
+    }
+  };
+  document.addEventListener("keydown", sending, { capture: true, passive: true, signal });
+  document.addEventListener("click", sending, { capture: true, passive: true, signal });
   observers.push(arrivals);
   const hold = (ms: number) => {
     quietUntil = Math.max(quietUntil, performance.now() + ms);

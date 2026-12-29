@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronUp } from "lucide-react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "../components/chat/ComposerBannerStack";
@@ -10,15 +10,19 @@ import { ComposerBannerStack, type ComposerBannerStackItem } from "../components
  */
 export function Status({
   label,
+  request,
   started,
   notices,
 }: {
   label: string | null;
+  /** What the thread waits on the user for. It opens the dock into a card with the answers in it. */
+  request: { readonly key: string; readonly label: string; readonly card: ReactNode } | null;
   started: string | null;
   notices: readonly ComposerBannerStackItem[];
 }) {
   const [now, tick] = useState(Date.now);
   const [open, setOpen] = useState(false);
+  const [folded, setFolded] = useState<string | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
 
@@ -29,7 +33,8 @@ export function Status({
   }, [started, notices.length]);
 
   const notice = notices[0];
-  const visible = Boolean(notice || label);
+  const visible = Boolean(notice || label || request);
+  const requestOpen = request !== null && folded !== request.key;
 
   // Measure natural inner content size and apply it to the morphing outer frame.
   useLayoutEffect(() => {
@@ -45,7 +50,7 @@ export function Status({
     const observer = new ResizeObserver(sync);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, [visible, label, notice, notices.length, open]);
+  }, [visible, label, notice, notices.length, open, request?.key, requestOpen]);
 
   if (!visible) return null;
 
@@ -59,6 +64,7 @@ export function Status({
 
   const attention = Boolean(
     notice ||
+      request ||
       label === "Approval needed" ||
       label === "Waiting for input",
   );
@@ -77,9 +83,25 @@ export function Status({
         className="cal-dock-frame"
         data-attention={attention ? "" : undefined}
         data-open={open ? "" : undefined}
+        data-request={requestOpen ? "" : undefined}
       >
         <div ref={innerRef} className="cal-dock-inner">
-          {notice ? (
+          {request ? (
+            <div className="cal-request" key={request.key}>
+              {requestOpen ? <div className="cal-request-card">{request.card}</div> : null}
+              <button
+                type="button"
+                className="cal-pill"
+                data-attention=""
+                aria-expanded={requestOpen}
+                onClick={() => setFolded(requestOpen ? request.key : null)}
+              >
+                <span className="cal-pill-dot" data-attention="" aria-hidden />
+                <span className="cal-pill-label">{request.label}</span>
+                <ChevronUp size={13} strokeWidth={1.6} className="cal-pill-chevron" aria-hidden />
+              </button>
+            </div>
+          ) : notice ? (
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger className="cal-pill" data-attention="">
                 <span className="cal-pill-dot" data-attention="" aria-hidden />

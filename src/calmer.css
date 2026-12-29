@@ -20,8 +20,6 @@
   --cal-peek-out: 174ms;
   --cal-pop: 160ms; /* popover 0.12 */
   --cal-pop-out: 128ms;
-  /* t3code-rune's READY spring, for the send button alone. */
-  --cal-ready: linear(0,0.0751,0.2454,0.4469,0.6387,0.7986,0.9181,0.998,1.0442,1.0647,1.0675,1.0599,1.0473,1.0335,1.021,1.0109,1.0036,0.999,0.9964,0.9954,0.9955,0.9962,0.9971,0.998,0.9988,0.9994,0.9999,1.0001,1);
 
   --cal-hairline: color-mix(in srgb, var(--foreground) 10%, transparent);
   --cal-hairline-strong: color-mix(in srgb, var(--foreground) 20%, transparent);
@@ -108,7 +106,41 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     margin-left: var(--cal-gap);
   }
 
-  /* On a chat the card is the chat column, so the side panel can be a card of its own. */
+  /* Settings and Usage take the content card's place; the thread list beside them stays usable. */
+  [data-slot="sidebar-inset"] {
+    anchor-name: --cal-content;
+  }
+  [data-cal-beside] {
+    position-anchor: --cal-content;
+    inset: anchor(top, 8px) anchor(right, 8px) anchor(bottom, 8px) anchor(left, 8px);
+  }
+  [data-cal-beside] > [data-app-modal] {
+    max-width: none;
+    max-height: none;
+    border: 1px solid var(--cal-panel-border);
+    border-radius: var(--cal-radius);
+    box-shadow: none;
+  }
+  [data-cal-beside] nav:has([data-slot="sidebar-content"]) {
+    background: transparent;
+    border-color: var(--cal-hairline);
+  }
+  [data-cal-beside] header {
+    -webkit-app-region: drag;
+  }
+  [data-cal-beside] header :is(button, a, input, [role="tab"], [role="combobox"]) {
+    -webkit-app-region: no-drag;
+  }
+  /* The chat's own buttons are fixed to the window, above every page. */
+  body:has([data-cal-beside]) [data-slot="sidebar-inset"] :is(:has(> [data-panel-layout-controls]), [data-panel-layout-controls]) {
+    visibility: hidden;
+  }
+  /* The window's own buttons and the sidebar's sit over the card's corner once the list is folded. */
+  body:has([data-sidebar-state="collapsed"]) [data-cal-beside] nav:has([data-slot="sidebar-content"]) {
+    padding-top: var(--cal-topbar);
+  }
+
+  /* On a chat the card is the chat and its docked details, so the side panel can be a card of its own. */
   [data-slot="sidebar-inset"]:has([data-chat-header]) {
     background: transparent;
     border-color: transparent;
@@ -117,46 +149,47 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   [data-slot="sidebar-inset"]:has([data-chat-header])::after {
     opacity: 0;
   }
-  [data-slot="sidebar-inset"] :has(> [data-chat-column] > [data-chat-header]) {
+  [data-slot="sidebar-inset"] :has(> [data-cal-card]) {
     background: transparent;
   }
-  [data-chat-column]:has(> [data-chat-header]) {
+  [data-cal-card] {
     background: var(--background);
     border: 1px solid var(--cal-panel-border);
     border-radius: var(--cal-radius);
     overflow: clip;
   }
-  [data-chat-column][data-chat-column-maximized-away="true"] {
+  [data-cal-card]:has(> [data-chat-column-maximized-away="true"]) {
     border-width: 0 !important;
   }
 
   /* The panel's leading edge follows the chat's trailing edge; its contents ride along and are
      clipped by the window, rather than being uncovered in place. */
-  [data-slot="sidebar-inset"] [data-chat-column] ~ [data-preview-panel-mode="inline"] {
+  [data-slot="sidebar-inset"] [data-cal-card] ~ [data-preview-panel-mode="inline"] {
     background: transparent;
     border-left-width: 0;
   }
-  [data-chat-column] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child {
+  [data-cal-card] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child {
     justify-content: flex-start;
   }
-  [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child > div {
+  [data-cal-card] ~ [data-preview-panel-mode="inline"] > :last-child > div {
     background: var(--background);
     border: 1px solid var(--cal-panel-border);
     border-radius: var(--cal-radius);
     overflow: clip;
   }
-  [data-chat-column] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child > div {
+  [data-cal-card] ~ [data-preview-panel-mode="inline"][data-preview-panel-maximized="false"] > :last-child > div {
     width: calc(var(--resizable-width) - var(--cal-gap)) !important;
     margin-left: var(--cal-gap);
   }
 
-  [data-chat-column]:has(> [data-chat-header]),
-  [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child > div {
+  [data-cal-card],
+  [data-cal-card] > [data-chat-column],
+  [data-cal-card] ~ [data-preview-panel-mode="inline"] > :last-child > div {
     --workspace-topbar-height: var(--cal-topbar);
     --chat-header-height: var(--cal-topbar) !important;
   }
 
-  /* Thread details with room to spare: a sidebar on the backdrop, mirroring the left one. */
+  /* Thread details with room to spare: part of the content, behind one vertical line. */
   [data-cal-dock] {
     width: 0;
     flex: none;
@@ -166,25 +199,53 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     width: var(--thread-details-panel-width);
   }
   [data-cal-dock] > aside {
+    position: relative;
     display: grid;
     width: var(--thread-details-panel-width);
     height: 100%;
-    grid-template-rows: calc(var(--cal-topbar) + 2px) minmax(0, 1fr);
-    padding-left: var(--cal-gap);
+    grid-template-rows: var(--cal-topbar) minmax(0, 1fr);
+    border-left: 1px solid var(--cal-panel-border);
     outline: none;
   }
+  /* The window's panel buttons sit at the end of this row. A drag region under them would take
+     their clicks, so only the part before them moves the window. */
   .cal-dock-title {
     display: flex;
-    align-items: center;
-    padding: 2px 0 0 18px;
+    padding-right: 7.25rem;
     color: var(--foreground);
     font-size: 13px;
     font-weight: 500;
   }
-  [data-cal-dock] :is([data-thread-details-unit], section) {
-    border-color: transparent;
+  .cal-dock-title > span {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    padding-left: 18px;
   }
-  /* The window's panel buttons sit over the dock, so the chat's title gets their room back. */
+  .cal-dock-resizer {
+    position: absolute;
+    inset: 0 auto 0 -1px;
+    z-index: 2;
+    width: 9px;
+    outline: none;
+    cursor: col-resize;
+    touch-action: none;
+    -webkit-app-region: no-drag;
+  }
+  .cal-dock-resizer::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 1px;
+    background: transparent;
+    content: "";
+  }
+  .cal-dock-resizer:is(:hover, :focus-visible, [data-dragging])::after {
+    background: var(--cal-hairline-strong);
+  }
+  [data-cal-dock][data-resizing] {
+    transition: none !important;
+  }
   [data-chat-column]:has(~ [data-cal-dock][data-open]) [data-chat-header] .pr-24 {
     padding-right: 0;
   }
@@ -218,6 +279,74 @@ html.dark :is(.dropdown-glass, .bg-popover) {
       0 0 0 0.5px var(--cal-panel-border),
       0 0 28px color-mix(in srgb, var(--cal-shade) 40%, transparent);
   }
+}
+
+/* Thread details: one row per thing, on one left and one right edge. Row actions after refurnish
+   (github.com/maria-rcks/refurnish, MIT; licenses/). */
+@media (pointer: fine) {
+  [data-thread-details-unit] {
+    padding: 10px 8px;
+  }
+  [data-thread-details-unit] section {
+    padding: 0;
+    border: 0;
+  }
+  [data-thread-details-unit] section > div:first-child:not(.hidden) {
+    min-height: 28px;
+    margin-bottom: 0;
+  }
+  [data-thread-details-unit] [data-slot="select-icon"] {
+    width: 28px;
+  }
+}
+[data-thread-details-card] :is([data-thread-details-unit], section) {
+  border-color: var(--cal-hairline);
+}
+/* Floating over the chat, its small text needs a nearly solid ground whatever the glass setting. */
+[data-thread-details-card].dropdown-glass {
+  background: color-mix(in srgb, var(--dropdown-glass-surface) max(96%, var(--glass-opacity)), transparent);
+}
+[data-thread-details-card].dropdown-glass .ring-background {
+  --tw-ring-color: var(--popover);
+}
+/* Actions that belong to a row sit at its end, as icons. Their names stay for screen readers. */
+[data-cal-compactable] > div > * > :nth-child(2) {
+  margin-inline-end: 26px;
+}
+[data-panel-inline-actions] {
+  width: auto;
+  flex: none;
+}
+[data-panel-inline-actions] > button {
+  flex: none;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
+}
+[data-panel-inline-actions] > button:first-child > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-branch-actions]:has([data-changes-beside-branch], [data-panel-inline-actions]) [data-slot="select-icon"] {
+  display: none;
+}
+[data-changes-beside-branch] {
+  order: 1;
+  flex: none;
+  width: auto !important;
+  height: 24px;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+[data-changes-beside-branch]:has(~ *) {
+  padding-inline: 6px;
+}
+[data-changes-beside-branch] > span > span:last-child {
+  gap: 8px;
+  padding-inline-start: 0;
 }
 
 [data-chat-header] {
@@ -379,7 +508,16 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   background-image: linear-gradient(color-mix(in srgb, var(--foreground) 3%, transparent), transparent);
   box-shadow: var(--cal-raised);
 }
-:is([data-app-sidebar], [data-chat-header], [data-slot="composer-host"]) svg.lucide:not(.cal-icon) {
+/* One line weight for every icon, 1px at 16px. T3's stroke utilities are sized for Lucide's 24px
+   grid, so on OpenCode's 16px and 20px artwork they come out twice as heavy. */
+svg.cal-icon {
+  stroke-width: 1;
+}
+svg.cal-icon[viewBox="0 0 20 20"] {
+  stroke-width: 1.25;
+}
+svg.cal-icon[viewBox="0 0 24 24"],
+svg.lucide:not(.cal-icon) {
   stroke-width: 1.5;
 }
 [data-testid="timeline-minimap"],
@@ -411,6 +549,25 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 [data-slot="composer-host"]:has([data-composer-banner-surface="attached"]) [data-chat-composer-main-surface] {
   background: var(--cal-surface-raised);
   box-shadow: var(--cal-raised) !important;
+}
+/* One line tall until there is more to show; it grows with the text. Touch keeps T3's sizes. */
+@media (min-width: 640px) and (pointer: fine) {
+  [data-chat-composer-body] {
+    padding: 10px 14px 4px;
+  }
+  [data-chat-composer-overlay].bottom-0 .composer-tiptap {
+    min-height: calc(1lh + 8px);
+  }
+  [data-chat-composer-footer] {
+    padding: 0 6px 6px;
+  }
+  [data-chat-composer-footer] [data-chat-composer-actions] button {
+    height: 28px;
+    min-height: 0;
+  }
+  [data-chat-composer-footer] [data-chat-composer-actions] button:is(.size-8, .w-9) {
+    width: 28px;
+  }
 }
 /* The composer stands on the page's own color down to the card's edge, so a scrolled thread ends
    behind it instead of showing again underneath. The context strip brings room of its own. */
@@ -799,7 +956,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   margin: 4px auto;
   width: 62%;
   border-radius: 4px;
-  background: var(--accent);
+  background: var(--info-foreground);
   transform-origin: bottom;
 }
 .cal-grid {
@@ -812,7 +969,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 .cal-grid i {
   aspect-ratio: 1;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--info-foreground);
   transition: transform var(--cal-pop) var(--cal-spring);
 }
 .cal-grid i[data-empty] {
@@ -858,6 +1015,69 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   width: max-content;
   max-width: 100cqi;
 }
+/* Under a sidebar row's title: the command or question its thread waits on. */
+.cal-ask {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  color: var(--warning-foreground, var(--muted-foreground));
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 16px;
+}
+.cal-ask > span {
+  min-height: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A request opens the dock into a card, its answers above the line that names it. */
+.cal-dock-frame[data-request] {
+  border-radius: 14px;
+}
+.cal-request {
+  display: grid;
+  justify-items: center;
+}
+.cal-request:has(> .cal-request-card) {
+  width: min(520px, 100cqi);
+}
+.cal-request > .cal-pill {
+  justify-content: center;
+}
+.cal-request-card + .cal-pill {
+  width: 100%;
+  border-top: 1px solid var(--cal-hairline);
+  border-radius: 0;
+}
+.cal-request-card + .cal-pill .cal-pill-chevron {
+  transform: rotate(180deg);
+}
+.cal-request-card {
+  width: 100%;
+  max-height: min(50vh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cal-request-card > :is(div, form, section) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* The line below already names an approval, so the card goes straight to what is asked. */
+.cal-request-card [data-v2-item-type="approval_request"] {
+  gap: 8px;
+  padding: 10px;
+}
+.cal-request-card [data-v2-item-type="approval_request"] > div:first-child:not(:has(button)) {
+  display: none;
+}
+.cal-request-card [data-v2-item-type="approval_request"] > div:last-child > button:not([aria-haspopup]) {
+  flex: 1;
+}
+
 .cal-pill {
   display: inline-flex;
   align-items: center;
@@ -887,7 +1107,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   width: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--info-foreground);
 }
 .cal-pill-dot[data-attention] {
   background: var(--warning, #f59e0b);
@@ -898,7 +1118,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   flex-shrink: 0;
   border-radius: 50%;
   border: 1.5px solid color-mix(in srgb, var(--foreground) 18%, transparent);
-  border-top-color: var(--accent);
+  border-top-color: var(--info-foreground);
 }
 .cal-pill[data-attention] {
   cursor: pointer;
@@ -970,15 +1190,8 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 @keyframes cal-arrive {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(4px);
   }
-}
-/* OpenCode's arrival glow: 70ms up, a fast decay with a slower tail, gone by 700ms. */
-@keyframes cal-glow {
-  0%, 100% { filter: brightness(1); }
-  10% { filter: brightness(1.45); }
-  26% { filter: brightness(1.2); }
-  50% { filter: brightness(1.07); }
 }
 @keyframes cal-row-enter {
   from {
@@ -1022,12 +1235,12 @@ html.dark :is(.dropdown-glass, .bg-popover) {
 @keyframes cal-enter-dock {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: translateY(3px);
   }
 }
 @keyframes cal-send-ready {
   from {
-    transform: scale(0.84);
+    transform: scale(0.94);
   }
 }
 @keyframes cal-spin {
@@ -1086,10 +1299,10 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     opacity: 0;
   }
   /* A closing panel's contents fade only over the last of its travel (panel-motion.ts). */
-  [data-panel-animations="true"] [data-chat-column] ~ [data-preview-panel-mode="inline"] > :last-child {
+  [data-panel-animations="true"] [data-cal-card] ~ [data-preview-panel-mode="inline"] > :last-child {
     transition: opacity 32ms linear;
   }
-  [data-panel-animations="true"] [data-chat-column] ~ [data-preview-panel-mode="inline"][inert] > :last-child {
+  [data-panel-animations="true"] [data-cal-card] ~ [data-preview-panel-mode="inline"][inert] > :last-child {
     opacity: 0;
     transition: opacity var(--panel-animation-duration)
       linear(0, 0 40.35%, 0.267 45%, 0.475 50%, 0.627 55%, 0.736 60%, 0.814 65%, 0.87 70%, 0.909 75%, 0.937 80%, 0.97 90%, 1);
@@ -1101,21 +1314,14 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     transition-duration: var(--cal-peek-out) !important;
   }
 
-  .cal-thread-enter {
-    animation: cal-thread-enter var(--cal-fold) var(--cal-spring);
-  }
+  /* The chat stays still while people read it: a switch fades, a sent message settles in, and
+     nothing an agent writes moves. */
+  .cal-thread-enter,
   .cal-header-swap :is(h1, h2, [data-slot="breadcrumb-page"]) {
-    animation: cal-title var(--cal-glide) var(--cal-spring);
+    animation: cal-view-enter 160ms ease-out;
   }
-  .cal-arrive {
-    animation: cal-arrive var(--cal-grow) var(--cal-spring) backwards;
-    transform-origin: right bottom;
-  }
-  .cal-arrive [data-user-message-bubble].bg-message {
-    animation: cal-glow 700ms ease-out;
-  }
-  .cal-row-enter {
-    animation: cal-row-enter var(--cal-grow) var(--cal-spring) backwards;
+  .cal-arrive [data-user-message-bubble] {
+    animation: cal-arrive 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
   }
 
   /* Popovers grow out of their trigger. T3 animates the scale property, not transform. */
@@ -1258,7 +1464,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
   }
 
   [data-slot="composer-host"] button[data-cal-ready] {
-    animation: cal-send-ready 532ms var(--cal-ready);
+    animation: cal-send-ready var(--cal-pop) ease-out;
   }
   :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
     button:active {
@@ -1272,6 +1478,18 @@ html.dark :is(.dropdown-glass, .bg-popover) {
       color 100ms ease;
   }
 
+  .cal-ask {
+    transition:
+      grid-template-rows var(--cal-fold) var(--cal-spring),
+      opacity var(--cal-fold) var(--cal-spring);
+    @starting-style {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+  .cal-request-card {
+    animation: cal-title var(--cal-fold) var(--cal-spring);
+  }
   .cal-dock-frame {
     transition:
       width var(--cal-side) var(--cal-spring),
@@ -1280,7 +1498,7 @@ html.dark :is(.dropdown-glass, .bg-popover) {
     animation: cal-enter-dock var(--cal-fold) var(--cal-spring);
   }
   .cal-pill-label {
-    animation: cal-title var(--cal-fold) var(--cal-spring);
+    animation: cal-view-enter 160ms ease-out;
   }
   .cal-pill-spinner {
     animation: cal-spin 0.85s linear infinite;
