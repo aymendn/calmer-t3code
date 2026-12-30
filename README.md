@@ -64,7 +64,7 @@ Slightly larger chat text, and settings that open beside your threads.
 ## Install
 
 > [!IMPORTANT]
-> The current release was made for T3 Code **Nightly** `0.1.19-nightly.20261227.6872`. Check yours in **About T3 Code**. On another version, some things may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases. I plan to keep updating Calmer for newer versions.
+> The current release was made for T3 Code **Nightly** `0.1.19-nightly.20261230.7019`. Check yours in **About T3 Code**. On another version, some things may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261230.7019) from T3 Code's releases. I plan to keep updating Calmer for newer versions.
 
 **1.** Run this in a terminal, on macOS or Linux:
 

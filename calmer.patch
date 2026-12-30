@@ -278,7 +278,7 @@ index d25a312b..b6327a2a 100644
          startsNewWorktree ? (
            <span
 diff --git a/apps/web/src/components/BranchToolbarBranchSelector.tsx b/apps/web/src/components/BranchToolbarBranchSelector.tsx
-index fb35d7a4..cd08a900 100644
+index f284a0df..b030dcec 100644
 --- a/apps/web/src/components/BranchToolbarBranchSelector.tsx
 +++ b/apps/web/src/components/BranchToolbarBranchSelector.tsx
 @@ -31,6 +31,7 @@ import {
@@ -339,7 +339,7 @@ index fb35d7a4..cd08a900 100644
            <ThreadDetailsThreadPrRows
              threadRef={threadRef}
 diff --git a/apps/web/src/components/ChatView.logic.ts b/apps/web/src/components/ChatView.logic.ts
-index 71f3882a..c377f2ec 100644
+index 0e8b494c..ba0f0481 100644
 --- a/apps/web/src/components/ChatView.logic.ts
 +++ b/apps/web/src/components/ChatView.logic.ts
 @@ -63,6 +63,7 @@ import type {
@@ -350,7 +350,7 @@ index 71f3882a..c377f2ec 100644
  } from "@t3tools/client-runtime/state/shell";
  import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
  import * as DateTime from "effect/DateTime";
-@@ -1398,6 +1399,23 @@ export function resolveThreadErrorBanner(input: {
+@@ -1399,6 +1400,23 @@ export function resolveThreadErrorBanner(input: {
    };
  }
  
@@ -375,7 +375,7 @@ index 71f3882a..c377f2ec 100644
    current: T,
  ): T {
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b36873a6..7070cd88 100644
+index c6279141..1a5b9cdb 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
 @@ -54,6 +54,7 @@ import {
@@ -394,7 +394,7 @@ index b36873a6..7070cd88 100644
    selectConversationRows,
    selectHasDeferredTurnWork,
    selectPendingBackgroundTasks,
-@@ -265,6 +267,7 @@ import {
+@@ -266,6 +268,7 @@ import {
    useThreadHandoffBannerItem,
  } from "./chat/ThreadHandoffBanner";
  import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
@@ -420,7 +420,7 @@ index b36873a6..7070cd88 100644
  import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
  import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
  import { ComposerSurface } from "./chat/ComposerSurface";
-@@ -503,6 +510,7 @@ import {
+@@ -504,6 +511,7 @@ import {
  } from "./ChatView.logic";
  
  const EMPTY_PROVIDERS: ServerProvider[] = [];
@@ -457,7 +457,7 @@ index b36873a6..7070cd88 100644
        ? null
        : visibleThreadError;
  
-@@ -1735,6 +1756,14 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1736,6 +1757,14 @@ export default function ChatView(props: ChatViewProps) {
    const [heldApprovalRequestIds, setHeldApprovalRequestIds] = useState<ReadonlySet<string>>(
      () => new Set(),
    );
@@ -472,7 +472,7 @@ index b36873a6..7070cd88 100644
    const onHeldRequestIdsChange = useStableCallback((requestIds: ReadonlySet<string>) => {
      setHeldApprovalRequestIds((current) => (shallow(current, requestIds) ? current : requestIds));
    });
-@@ -3946,6 +3975,9 @@ export default function ChatView(props: ChatViewProps) {
+@@ -3966,6 +3995,9 @@ export default function ChatView(props: ChatViewProps) {
    ]);
  
    const shownThreadSyncPhase = activeEnvironmentUnavailable ? null : delayedThreadSyncPhase;
@@ -482,7 +482,7 @@ index b36873a6..7070cd88 100644
    const hasThreadNow = attentionNow !== null || workNow !== null || goalNow !== null;
    const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;
    // The queue control is mounted for every server thread but joins the footer only while it shows
-@@ -4197,6 +4229,13 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4214,6 +4246,13 @@ export default function ChatView(props: ChatViewProps) {
          <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
        )}
        {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
@@ -496,7 +496,7 @@ index b36873a6..7070cd88 100644
        <div
          className={cn(
            "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
-@@ -4316,9 +4355,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4333,9 +4372,10 @@ export default function ChatView(props: ChatViewProps) {
                className="relative flex min-h-0 flex-1 flex-col bg-background"
              >
                <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
@@ -508,7 +508,7 @@ index b36873a6..7070cd88 100644
                    heldApprovalRequestIds={heldApprovalRequestIds}
                    respondingRequestIds={respondingRequestIds}
                    onRespondToApproval={onRespondToApprovalStable}
-@@ -4433,6 +4473,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4450,6 +4490,7 @@ export default function ChatView(props: ChatViewProps) {
                      ? {}
                      : { historyControls: threadHistoryControls })}
                  />
@@ -516,7 +516,7 @@ index b36873a6..7070cd88 100644
                </ThreadWorkspaceMutationIdProvider>
  
                {showScrollToBottom && !isThreadFindActive && (
-@@ -4496,6 +4537,50 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4513,6 +4554,50 @@ export default function ChatView(props: ChatViewProps) {
                          "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
                      )}
                    >
@@ -567,7 +567,7 @@ index b36873a6..7070cd88 100644
                      <ChildThreadApprovals
                        threadRef={activeThreadRef}
                        onOpenThread={onOpenRelatedThreadStable}
-@@ -4604,7 +4689,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4622,7 +4707,7 @@ export default function ChatView(props: ChatViewProps) {
                                  bannerItems={
                                    isDraftHeroState || composerBannerItems.length === 0
                                      ? EMPTY_COMPOSER_BANNER_ITEMS
@@ -576,7 +576,7 @@ index b36873a6..7070cd88 100644
                                  }
                                  resumeCompactionTokens={resumeCompactionTokens}
                                  keepFullHistory={keepFullHistory}
-@@ -4638,6 +4723,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4656,6 +4741,7 @@ export default function ChatView(props: ChatViewProps) {
                                  activeThreadModelSelection={composerThreadModelSelection}
                                  activeProjectId={activeProject?.id ?? null}
                                  projectName={activeProject?.title}
@@ -584,7 +584,7 @@ index b36873a6..7070cd88 100644
                                  compactThreadUnavailable={compactThreadUnavailable}
                                  compactDisabled={compactDisabled}
                                  resolvedTheme={resolvedTheme}
-@@ -4721,6 +4807,17 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4739,6 +4825,17 @@ export default function ChatView(props: ChatViewProps) {
                              {showComposerContextStrip && (
                                <div className="pointer-events-auto">
                                  <BranchToolbar
@@ -602,7 +602,7 @@ index b36873a6..7070cd88 100644
                                    forceNewWorktree={multipleModelSelections !== null}
                                    ref={branchToolbarRef}
                                    environmentId={activeThread.environmentId}
-@@ -4762,7 +4859,17 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4780,7 +4877,17 @@ export default function ChatView(props: ChatViewProps) {
                                    }
                                    availableEnvironments={logicalProjectEnvironments}
                                    {...(isServerThread
@@ -621,7 +621,7 @@ index b36873a6..7070cd88 100644
                                      : {
                                          trailing: (
                                            <ComposerContextPermissions
-@@ -4798,6 +4905,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4816,6 +4923,7 @@ export default function ChatView(props: ChatViewProps) {
                      </div>
                      <div
                        aria-hidden
@@ -629,7 +629,7 @@ index b36873a6..7070cd88 100644
                        className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                      />
                    </div>
-@@ -4889,6 +4997,10 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4907,6 +5015,10 @@ export default function ChatView(props: ChatViewProps) {
                    onAddProjectScript={saveProjectScriptStable}
                    onUpdateProjectScript={updateProjectScriptStable}
                    onDeleteProjectScript={deleteProjectScriptStable}
@@ -640,7 +640,7 @@ index b36873a6..7070cd88 100644
                    usage={{
                      providerInstanceId: activeProviderInstanceId,
                      model: activeUsageModel,
-@@ -4931,6 +5043,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4949,6 +5061,7 @@ export default function ChatView(props: ChatViewProps) {
          ) : null}
        </div>
  
@@ -649,10 +649,10 @@ index b36873a6..7070cd88 100644
          <ChatRightPanel
            ref={rightPanelTabsRef}
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index 486d8468..24fab093 100644
+index 10d4e1ee..9a379628 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
-@@ -65,7 +65,6 @@ import {
+@@ -70,7 +70,6 @@ import {
    BotIcon,
    BugIcon,
    ChartNoAxesColumnIcon,
@@ -660,7 +660,7 @@ index 486d8468..24fab093 100644
    CheckIcon,
    ChevronRightIcon,
    CornerLeftUpIcon,
-@@ -2063,17 +2062,6 @@ function OpenCommandPaletteDialog(props: {
+@@ -2066,17 +2065,6 @@ function OpenCommandPaletteDialog(props: {
      },
    });
  
@@ -775,10 +775,10 @@ index fca4de98..1946da20 100644
                    render={
                      <span
 diff --git a/apps/web/src/components/RightPanelTabs.tsx b/apps/web/src/components/RightPanelTabs.tsx
-index 0933370c..2b7fa1f3 100644
+index 73e97249..444a849f 100644
 --- a/apps/web/src/components/RightPanelTabs.tsx
 +++ b/apps/web/src/components/RightPanelTabs.tsx
-@@ -566,8 +566,8 @@ function RightPanelEmptyState(props: {
+@@ -565,8 +565,8 @@ function RightPanelEmptyState(props: {
            <T>Open a surface</T>
          </h3>
          <div className="flex flex-col gap-0.5">
@@ -789,7 +789,7 @@ index 0933370c..2b7fa1f3 100644
                <div
                  key={action.label}
                  className="group relative"
-@@ -629,25 +629,7 @@ function RightPanelEmptyState(props: {
+@@ -632,26 +632,7 @@ function RightPanelEmptyState(props: {
                    </Menu>
                  ) : null}
                </div>
@@ -799,6 +799,7 @@ index 0933370c..2b7fa1f3 100644
 -                reason={action.disabledReason}
 -                trigger={
 -                  <div
+-                    ref={(row) => setRow(action.shortcut, row)}
 -                    role="button"
 -                    tabIndex={0}
 -                    aria-disabled="true"
@@ -816,7 +817,7 @@ index 0933370c..2b7fa1f3 100644
          </div>
        </div>
      </div>
-@@ -1861,7 +1843,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+@@ -1884,7 +1865,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                      sideOffset={6}
                      onKeyDownCapture={handleAddSurfaceMenuKeyDown}
                    >
@@ -826,7 +827,7 @@ index 0933370c..2b7fa1f3 100644
                        if (action.label === "Browser" && action.available) {
                          return (
 diff --git a/apps/web/src/components/Sidebar.motion.ts b/apps/web/src/components/Sidebar.motion.ts
-index f9217bca..8eb48e3e 100644
+index 305b4da8..d295737a 100644
 --- a/apps/web/src/components/Sidebar.motion.ts
 +++ b/apps/web/src/components/Sidebar.motion.ts
 @@ -1,5 +1,12 @@
@@ -843,8 +844,8 @@ index f9217bca..8eb48e3e 100644
 +const rowTravel = (height: number) => Math.min(height, 6);
  // Fades clone removed rows and animate clones and entries; intervening layout reads force reflows.
  const MAX_FADED_ROWS_PER_UPDATE = 40;
- 
-@@ -74,7 +81,14 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+ // Animating an offscreen row defeats its content-visibility: auto.
+@@ -76,7 +83,14 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
      entering.clear();
      exiting.clear();
    };
@@ -860,7 +861,7 @@ index f9217bca..8eb48e3e 100644
      if (position.height === 0) return;
      const clone = node.cloneNode(true) as HTMLElement;
      for (const element of [clone, ...clone.querySelectorAll("*")]) {
-@@ -110,9 +124,9 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+@@ -112,9 +126,9 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
      const animation = clone.animate(
        [
          { opacity: entryProgress, transform: "translateY(0px)" },
@@ -872,7 +873,7 @@ index f9217bca..8eb48e3e 100644
      );
      exiting.set(clone, animation);
      animation.addEventListener(
-@@ -187,6 +201,20 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+@@ -189,6 +203,20 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
        );
        // Rows that fade out and back in instead of moving.
        const crossed = new Set<HTMLElement>();
@@ -893,7 +894,7 @@ index f9217bca..8eb48e3e 100644
        let fadeCount = 0;
        if (positions !== null) {
          for (const [node, position] of positions) {
-@@ -194,10 +222,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+@@ -196,10 +224,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
            if (nextPosition !== undefined && crossesWorking(position, nextPosition)) {
              crossed.add(node);
            }
@@ -906,19 +907,22 @@ index f9217bca..8eb48e3e 100644
          }
        }
        const kept = (node: HTMLElement) => next.has(node) && !crossed.has(node);
-@@ -238,9 +266,9 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+@@ -249,12 +277,12 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
            movedDelta.set(node, previousTop + remainingOffset(node) - position.top + shift);
          }
          for (const [node, position] of positions!) {
 -          if (kept(node)) continue;
 +          if (kept(node) || !wasInView(position)) continue;
            const delta = ridingDelta(oldOrder, oldOrder.indexOf(node), kept);
--          fadeOut(node, position, delta === undefined ? rowTravel(position.height) : -delta, shift);
-+          fadeOut(node, position, delta, shift);
+           const travel = delta === undefined ? rowTravel(position.height) : -delta;
+           const startTop = position.top + remainingOffset(node) + shift;
+           if (passesViewport(startTop, travel, position.height)) {
+-            fadeOut(node, position, travel, shift);
++            fadeOut(node, position, delta, shift);
+           }
          }
          // The clones above read these animations, so they stop only now.
-         for (const node of crossed) {
-@@ -263,7 +291,7 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+@@ -278,7 +306,7 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
            const position = next.get(node)!;
            const previousTop = positions!.get(node)?.top;
            if (previousTop === undefined || crossed.has(node)) {
@@ -927,8 +931,8 @@ index f9217bca..8eb48e3e 100644
                const delta = ridingDelta(
                  nextOrder,
                  index,
-@@ -272,10 +300,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
-               const travel = delta === undefined ? -rowTravel(position.height) : delta;
+@@ -288,10 +316,10 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
+               if (!passesViewport(position.top, travel, position.height)) continue;
                const animation = node.animate(
                  [
 -                  { opacity: 0, transform: `translateY(${travel}px)` },
@@ -941,7 +945,7 @@ index f9217bca..8eb48e3e 100644
                entering.set(node, { animation, travel });
                animation.addEventListener(
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index b4ca6304..6df3cc27 100644
+index 39cb5630..e708c2df 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
 @@ -81,7 +81,7 @@ import {
@@ -971,7 +975,7 @@ index b4ca6304..6df3cc27 100644
  const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
  const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
  const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
-@@ -582,7 +584,7 @@ function useSidebarThreads(input: {
+@@ -591,7 +593,7 @@ function useSidebarThreads(input: {
    );
    const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
      WORKING_SHELF_EXPANDED_KEY,
@@ -980,7 +984,7 @@ index b4ca6304..6df3cc27 100644
      Schema.Boolean,
    );
    // Shared with the old per-project sidebar, so folders keep their open state.
-@@ -1221,6 +1223,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1235,6 +1237,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      setPersistedProjectScopeKeys(keys);
      scrollSidebarToTop(sidebarContentRef.current);
    });
@@ -992,7 +996,7 @@ index b4ca6304..6df3cc27 100644
    // A scope whose project is gone reads as all projects once every snapshot has
    // loaded. The stored keys are left alone, so the scope returns with its project.
    // An archived project's scope reads as all projects, matching the menu.
-@@ -1301,7 +1308,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1315,7 +1322,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
        ? null
        : revealProjectGroup === undefined
          ? []
@@ -1004,7 +1008,7 @@ index b4ca6304..6df3cc27 100644
    const {
      projectScopeKeys,
      projectGroups: scopedProjectGroups,
-@@ -1359,7 +1369,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1373,7 +1383,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const stayOnRouteThread = (threadKey: string) =>
      setDepartingThreadKey((current) => (current === threadKey ? null : current));
    const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
@@ -1018,7 +1022,7 @@ index b4ca6304..6df3cc27 100644
    const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
    const searchEnvironmentLabels =
      environmentLabelById.size > 1
-@@ -2631,21 +2646,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2675,21 +2690,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
    // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
    const listMotionPass = { layoutKey: listMotionLayoutKey, animate: listMotionAnimate };
@@ -1046,7 +1050,7 @@ index b4ca6304..6df3cc27 100644
    const handleThreadDragOver = (event: DragOverEvent) => {
      const target = event.over
        ? resolveSidebarDropTarget(sidebarListItems, String(event.active.id), String(event.over.id))
-@@ -3850,34 +3859,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3899,34 +3908,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                searchHighlight={searchHighlight}
                onClearSearch={clearThreadSearch}
              />
@@ -1086,7 +1090,7 @@ index b4ca6304..6df3cc27 100644
            </SidebarGroup>
          }
        >
-@@ -4510,6 +4496,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -4556,6 +4542,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            ) : null}
          </SidebarGroup>
        </SidebarContent>
@@ -1130,10 +1134,10 @@ index acfb38e6..e890d86f 100644
          "mx-auto flex w-full flex-col gap-6 px-5 pt-6 pb-12 sm:px-6",
          WIDTH_CLASS[width],
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index 4f2ecd00..8c756895 100644
+index 65126d6f..d5b8283c 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -325,6 +325,8 @@ import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react"
+@@ -329,6 +329,8 @@ import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react"
  import { useNavigate } from "@tanstack/react-router";
  import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
  import { openAssistantCitation, sideChatParentId } from "../../lib/assistantCitationNavigation";
@@ -1142,7 +1146,7 @@ index 4f2ecd00..8c756895 100644
  import { Button } from "../ui/button";
  import { closeOpenPopups } from "../ui/open-popups";
  import { Spinner } from "../ui/spinner";
-@@ -587,6 +589,7 @@ export interface ChatComposerProps {
+@@ -594,6 +596,7 @@ export interface ChatComposerProps {
    activeProjectId: ProjectId | null;
    projectName?: string | undefined;
  
@@ -1150,7 +1154,7 @@ index 4f2ecd00..8c756895 100644
    compactThreadUnavailable: boolean;
    compactDisabled: boolean;
  
-@@ -2722,17 +2725,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -2749,17 +2752,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
          }
          return;
        }
@@ -1168,7 +1172,7 @@ index 4f2ecd00..8c756895 100644
        if (item.command === "secret") {
          const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
            expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
-@@ -5554,6 +5546,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5606,6 +5598,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                    >
                      {composerControls}
                    </div>
@@ -1181,10 +1185,10 @@ index 4f2ecd00..8c756895 100644
                      // Stop state belongs to one thread; the composer stays mounted across threads.
                      key={`${environmentId}:${activeThreadId ?? "new"}`}
 diff --git a/apps/web/src/components/chat/DraftHeroHeadline.tsx b/apps/web/src/components/chat/DraftHeroHeadline.tsx
-index 2e9d2f6a..fcf7774e 100644
+index 2d8e2d64..1529c2b4 100644
 --- a/apps/web/src/components/chat/DraftHeroHeadline.tsx
 +++ b/apps/web/src/components/chat/DraftHeroHeadline.tsx
-@@ -248,7 +248,7 @@ export function DraftHeroHeadline({
+@@ -249,7 +249,7 @@ export function DraftHeroHeadline({
    }
  
    return (
@@ -1194,7 +1198,7 @@ index 2e9d2f6a..fcf7774e 100644
          <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
            {projectSelector}
 diff --git a/apps/web/src/components/chat/ExpandedImageDialog.tsx b/apps/web/src/components/chat/ExpandedImageDialog.tsx
-index 6aae9f3f..d875a26c 100644
+index d957f989..90512dfe 100644
 --- a/apps/web/src/components/chat/ExpandedImageDialog.tsx
 +++ b/apps/web/src/components/chat/ExpandedImageDialog.tsx
 @@ -10,6 +10,7 @@ import {
@@ -1205,7 +1209,7 @@ index 6aae9f3f..d875a26c 100644
  import { cn } from "~/lib/utils";
  import { Button } from "../ui/button";
  import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
-@@ -157,8 +158,13 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
+@@ -165,8 +166,13 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
    // The host unmounts the dialog outright, so Base UI never runs finalFocus. Without
    // this, focus stays on the removed dialog, and the composer that owned the opener
    // reads that as a blur and rests. Preserve mouse focus when Escape closes it.
@@ -1219,7 +1223,7 @@ index 6aae9f3f..d875a26c 100644
      const { target, focusVisible } = returnFocus;
      if (target?.isConnected) target.focus({ preventScroll: true, focusVisible });
    };
-@@ -226,6 +232,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
+@@ -234,6 +240,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
        if (editStatus.dirty) return;
        exitEdit();
      }
@@ -1227,7 +1231,7 @@ index 6aae9f3f..d875a26c 100644
      setImageOffset((current) => current + direction);
    };
  
-@@ -288,6 +295,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
+@@ -296,6 +303,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
      >
        <DialogPopup
          {...composerFloatingLayerProps}
@@ -1236,7 +1240,7 @@ index 6aae9f3f..d875a26c 100644
          variant="media"
          mediaControlsPlacement="inside"
          showCloseButton={false}
-@@ -342,7 +351,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
+@@ -350,7 +359,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
            <div className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center">
              <div
                className={cn(
@@ -1245,7 +1249,7 @@ index 6aae9f3f..d875a26c 100644
                  editing && "invisible",
                )}
              >
-@@ -443,6 +452,12 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
+@@ -452,6 +461,12 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                  src={item.src}
                  name={item.name}
                  mimeType={itemMimeType(item)}
@@ -2108,10 +2112,10 @@ index c5ed19bc..04fc879a 100644
            ? ([
                {
 diff --git a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx b/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
-index cfd5ec22..b5f58c36 100644
+index 1602dfa5..121dda51 100644
 --- a/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
 +++ b/apps/web/src/components/pullRequest/PullRequestDetailPanel.tsx
-@@ -2363,6 +2363,7 @@ export function PullRequestDetailPanel({
+@@ -2364,6 +2364,7 @@ export function PullRequestDetailPanel({
          className="border-b border-border/60"
        />
        <div
@@ -2153,7 +2157,7 @@ index 192817c0..44f7f29b 100644
    GROVE_THEME,
    OCEAN_THEME,
 diff --git a/apps/web/src/components/settings/TypographySettings.tsx b/apps/web/src/components/settings/TypographySettings.tsx
-index 880a065d..681a18cb 100644
+index 762940bc..dd44dfca 100644
 --- a/apps/web/src/components/settings/TypographySettings.tsx
 +++ b/apps/web/src/components/settings/TypographySettings.tsx
 @@ -27,6 +27,7 @@ import {
@@ -2164,7 +2168,7 @@ index 880a065d..681a18cb 100644
  import { AdvancedSettings } from "./AdvancedSettings";
  import { CodeFontPreview, PromptFontPreview, TerminalFontPreview } from "./SettingsFontPreviews";
  import { discoverInstalledFonts, FontFamilyPicker, useFontEnumeration } from "./FontFamilyPicker";
-@@ -289,6 +290,7 @@ function FontSettingsGroup() {
+@@ -290,6 +291,7 @@ function FontSettingsGroup() {
    return (
      <>
        <InterfaceFontRow />
@@ -2172,7 +2176,7 @@ index 880a065d..681a18cb 100644
        <PromptFontRow />
        <CodeFontRow />
        <TerminalFontRow />
-@@ -326,6 +328,7 @@ function SimpleFontRows() {
+@@ -327,6 +329,7 @@ function SimpleFontRows() {
    return (
      <>
        <InterfaceFontRow preview={<PromptFontPreview />} />
@@ -2181,10 +2185,10 @@ index 880a065d..681a18cb 100644
          title={gt`Monospace font`}
          resetLabel={gt`Reset monospace font to default`}
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index 0c429908..9450f17e 100644
+index 75b73001..2c2a4cd8 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -462,6 +462,12 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -472,6 +472,12 @@ const SETTINGS_ROWS = [
      to: "/settings/appearance",
      searchTerms: [msg("typography family size system sans")],
    },
@@ -2460,10 +2464,10 @@ index 8999090d..ad889af5 100644
        <SidebarThreadUndoNotice />
        <SidebarHostPressureWarning />
 diff --git a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx b/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
-index d075aa79..1b59b240 100644
+index f0a89691..98e3a45d 100644
 --- a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
 +++ b/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
-@@ -240,7 +240,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
+@@ -223,7 +223,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
          onKeyDown={handleKeyDown}
        >
          <div
@@ -2590,7 +2594,7 @@ index 71e24284..56cffb4e 100644
      </div>
    );
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index f7f47ccb..88f8be2d 100644
+index ce9b9bb6..0cd1519c 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 @@ -1,3 +1,4 @@
@@ -2598,7 +2602,7 @@ index f7f47ccb..88f8be2d 100644
  import { formatModelSlugName } from "@t3tools/shared/model";
  import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
  import { useAtomMount, useAtomValue } from "@effect/atom-react";
-@@ -187,21 +188,6 @@ export type SidebarProviderEntry = Pick<
+@@ -185,21 +186,6 @@ export type SidebarProviderEntry = Pick<
    | "acpRegistryIconUrl"
    | "models"
  >;
@@ -2620,7 +2624,7 @@ index f7f47ccb..88f8be2d 100644
  // Subscribes to the minute tick itself, so only the label re-renders each
  // minute. The minute is passed as the clock so it is the formatter's input.
  export function RelativeTimeLabel(props: { timestamp: string | null }) {
-@@ -603,7 +589,7 @@ export function sidebarCardHeightRem(input: {
+@@ -599,7 +585,7 @@ export function sidebarCardHeightRem(input: {
    reservesWrappedTitle: boolean;
  }): number {
    return (
@@ -2629,7 +2633,7 @@ index f7f47ccb..88f8be2d 100644
        20 +
        (input.middleFolds ? 0 : 24) +
        (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
-@@ -725,7 +711,39 @@ export function TopStatusIcon(props: {
+@@ -721,7 +707,39 @@ export function TopStatusIcon(props: {
    const Icon = TOP_STATUS_ICONS[props.icon];
    // Icons center on the line box; Inter's caps sit half a pixel above its middle.
    return (
@@ -2670,7 +2674,7 @@ index f7f47ccb..88f8be2d 100644
    );
  }
  
-@@ -1135,6 +1153,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1129,6 +1147,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      isSelected,
    });
    const isWokeStatus = topStatus?.icon === "woke";
@@ -2689,7 +2693,7 @@ index f7f47ccb..88f8be2d 100644
  
    const branchMismatch = resolveLocalCheckoutBranchMismatch({
      effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
-@@ -1656,10 +1686,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1644,10 +1674,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
        </SharedTooltipTrigger>
      ) : null;
    // The status takes the time's place, wherever the layout puts the time.
@@ -2703,7 +2707,7 @@ index f7f47ccb..88f8be2d 100644
    ) : null;
    const itemNode = (token: SidebarRowToken): ReactNode => {
      switch (token.id) {
-@@ -1737,7 +1767,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1725,7 +1755,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          return (
            // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
            <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
@@ -2712,7 +2716,7 @@ index f7f47ccb..88f8be2d 100644
            </span>
          );
        case "title":
-@@ -1862,7 +1892,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1850,7 +1880,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
    const topTokens = tokensFor("top").filter((token) => token !== slotTime);
    // The pin sits after a leading project icon, where it sat before the line could be arranged.
    const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
@@ -2721,7 +2725,7 @@ index f7f47ccb..88f8be2d 100644
      <div
        className={cn(
          // A kept line holds its height with nothing on it.
-@@ -1876,7 +1906,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1864,7 +1894,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      >
        {renderLine("bottom", tokensFor("bottom"))}
      </div>
@@ -2730,7 +2734,7 @@ index f7f47ccb..88f8be2d 100644
    const titleLineItems = renderLine("middle", tokensFor("middle"));
    // Matches the rendered height so content-visibility reserves the right space before a row paints.
    // A growing title is hinted at one line: a card that has not painted yet can be one line short.
-@@ -1894,18 +1924,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1882,18 +1912,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      const outline = variant === "outline";
      const multiline = variant === "folder-multiline" || outline;
      const inFolder = variant === "folder" || multiline;
@@ -2754,7 +2758,7 @@ index f7f47ccb..88f8be2d 100644
      );
      // Outline rows show no time, so the hover controls take their own room instead of covering
      // the traits at the end of the line.
-@@ -1978,11 +2011,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1960,11 +1993,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                className={cn(
                  rowSurfaceClassName,
                  outline && skipOffscreenClassName,
@@ -2769,7 +2773,7 @@ index f7f47ccb..88f8be2d 100644
                )}
                onClick={handleClick}
                onPointerEnter={intentPrefetch.onPointerEnter}
-@@ -1995,7 +2028,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1977,7 +2010,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
            }
          >
            {/* `contents` keeps one-line rows a single flex row. */}
@@ -2781,7 +2785,7 @@ index f7f47ccb..88f8be2d 100644
              {inFolder || !shows("projectIcon") ? null : (
                <span
                  className={cn(
-@@ -2014,6 +2050,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1996,6 +2032,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                </span>
              )}
              {outline && shows("projectIcon") ? projectFavicon : null}
@@ -2791,7 +2795,7 @@ index f7f47ccb..88f8be2d 100644
              {draftIndicator}
              {title}
              {outline ? (
-@@ -2039,7 +2078,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2021,7 +2060,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                <span
                  className={cn(
                    "relative flex h-6 shrink-0 items-center justify-end",
@@ -2800,7 +2804,7 @@ index f7f47ccb..88f8be2d 100644
                    props.sweepAction !== null && "hidden",
                    jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                  )}
-@@ -2057,28 +2096,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2039,28 +2078,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                    )}
                  >
@@ -2833,7 +2837,7 @@ index f7f47ccb..88f8be2d 100644
                    ) : outline ? null : (
                      <span className="text-xs">
                        <RelativeTimeLabel
-@@ -2175,7 +2202,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2157,7 +2184,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              )}
              {props.sweepAction !== null ? dragDestination : null}
            </div>
@@ -2842,7 +2846,7 @@ index f7f47ccb..88f8be2d 100644
          </ThreadHoverCardTrigger>
        </li>
      );
-@@ -2225,7 +2252,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2207,7 +2234,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              unstyled contents would overflow a fixed height onto the next card. */}
          <div
            className={cn(
@@ -2851,7 +2855,7 @@ index f7f47ccb..88f8be2d 100644
              titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
            )}
            style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
-@@ -2276,8 +2303,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2258,8 +2285,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
                    )}
                  >
@@ -2911,10 +2915,10 @@ index cd4e6a1c..1c6d9624 100644
  export const THREAD_MAIN_CONTENT_MIN_WIDTH = 40 * 16;
  
 diff --git a/apps/web/src/components/ui/popover.tsx b/apps/web/src/components/ui/popover.tsx
-index 851b0f5b..d5cd110e 100644
+index 64b06cc2..64a767d6 100644
 --- a/apps/web/src/components/ui/popover.tsx
 +++ b/apps/web/src/components/ui/popover.tsx
-@@ -130,7 +130,8 @@ function PopoverPopup({
+@@ -182,7 +182,8 @@ function PopoverPopup({
                tooltipStyle && padding === "default"
                  ? "py-1 [--viewport-inline-padding:--spacing(2)]"
                  : popoverViewportPaddingClassName[padding],
@@ -3020,10 +3024,10 @@ index 42b1c53a..98032382 100644
    appearanceMode: "system",
    themeHalves: null,
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 4451b61d..b968d66e 100644
+index 8f53144a..585de39e 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
-@@ -209,7 +209,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
+@@ -212,7 +212,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     default stacks are mirrored in `appearanceFonts.ts`. */
  @theme {
    --font-sans:
@@ -3046,7 +3050,7 @@ index 24088c47..e7df944e 100644
  import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
  import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
 diff --git a/apps/web/src/rightPanelStore.ts b/apps/web/src/rightPanelStore.ts
-index 81e5477c..1bb33fc5 100644
+index 3f112f52..16795032 100644
 --- a/apps/web/src/rightPanelStore.ts
 +++ b/apps/web/src/rightPanelStore.ts
 @@ -336,7 +336,7 @@ const EMPTY_THREAD_STATE: ThreadRightPanelState = {
@@ -3167,7 +3171,7 @@ index 94835a36..eed6c8f4 100644
        ],
      },
 diff --git a/packages/client-runtime/src/connection/routes.ts b/packages/client-runtime/src/connection/routes.ts
-index 2506001d..b9290f49 100644
+index 166155e2..e712f08d 100644
 --- a/packages/client-runtime/src/connection/routes.ts
 +++ b/packages/client-runtime/src/connection/routes.ts
 @@ -284,7 +284,7 @@ export function addressLabelText(
@@ -3180,7 +3184,7 @@ index 2506001d..b9290f49 100644
        );
    }
 diff --git a/packages/contracts/src/settings.ts b/packages/contracts/src/settings.ts
-index f8d514d0..5c8f07a7 100644
+index 685247df..4529b460 100644
 --- a/packages/contracts/src/settings.ts
 +++ b/packages/contracts/src/settings.ts
 @@ -184,7 +184,7 @@ export const PanelAnimationDurationMs = Schema.Int.check(

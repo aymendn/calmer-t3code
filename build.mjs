@@ -6,8 +6,8 @@ import { resolve } from "node:path";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(root, ".upstream");
 const web = resolve(repo, "apps/web");
-const tag = "v0.1.19-nightly.20261227.6872";
-const revision = "848b8928f6db2b8894240ddb46484725aa17057d";
+const tag = "v0.1.19-nightly.20261230.7019";
+const revision = "1f9a4589f41fcaa452ed8f48c5dc9e78b937d24e";
 const patch = resolve(root, "calmer.patch");
 // Calmer's icons replace T3 Code's by file name, so the patch leaves them out.
 const icons = readdirSync(resolve(root,"brand/public"));
