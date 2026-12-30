@@ -2590,16 +2590,15 @@ index 71e24284..56cffb4e 100644
      </div>
    );
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index f7f47ccb..fedd1514 100644
+index f7f47ccb..88f8be2d 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-@@ -1,3 +1,5 @@
+@@ -1,3 +1,4 @@
 +import { useThreadAsk } from "../../calmer/threadAsk";
-+import { timeFreshness } from "../../calmer/timeFreshness";
  import { formatModelSlugName } from "@t3tools/shared/model";
  import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
  import { useAtomMount, useAtomValue } from "@effect/atom-react";
-@@ -187,29 +189,22 @@ export type SidebarProviderEntry = Pick<
+@@ -187,21 +188,6 @@ export type SidebarProviderEntry = Pick<
    | "acpRegistryIconUrl"
    | "models"
  >;
@@ -2621,26 +2620,7 @@ index f7f47ccb..fedd1514 100644
  // Subscribes to the minute tick itself, so only the label re-renders each
  // minute. The minute is passed as the clock so it is the formatter's input.
  export function RelativeTimeLabel(props: { timestamp: string | null }) {
-   const nowMinute = useNowMinute();
-   const m = useMessages();
--  return props.timestamp === null
--    ? null
--    : formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
-+  if (props.timestamp === null) return null;
-+  const nowMs = Date.parse(`${nowMinute}:00.000Z`);
-+  const freshness = timeFreshness(props.timestamp, nowMs);
-+  return (
-+    <span
-+      className="cal-time"
-+      style={{ "--cal-fresh": freshness.toFixed(3) } as CSSProperties}
-+    >
-+      {formatCompactRelativeTime(props.timestamp, m, nowMs)}
-+    </span>
-+  );
- }
- 
- export function SnoozeWakeLabel(props: { snoozedUntil: string }) {
-@@ -603,7 +598,7 @@ export function sidebarCardHeightRem(input: {
+@@ -603,7 +589,7 @@ export function sidebarCardHeightRem(input: {
    reservesWrappedTitle: boolean;
  }): number {
    return (
@@ -2649,7 +2629,7 @@ index f7f47ccb..fedd1514 100644
        20 +
        (input.middleFolds ? 0 : 24) +
        (input.bottomFolds ? 0 : input.titleLine === "bottom" ? 22 : 18) +
-@@ -725,7 +720,39 @@ export function TopStatusIcon(props: {
+@@ -725,7 +711,39 @@ export function TopStatusIcon(props: {
    const Icon = TOP_STATUS_ICONS[props.icon];
    // Icons center on the line box; Inter's caps sit half a pixel above its middle.
    return (
@@ -2690,7 +2670,7 @@ index f7f47ccb..fedd1514 100644
    );
  }
  
-@@ -1135,6 +1162,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1135,6 +1153,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      isSelected,
    });
    const isWokeStatus = topStatus?.icon === "woke";
@@ -2709,7 +2689,7 @@ index f7f47ccb..fedd1514 100644
  
    const branchMismatch = resolveLocalCheckoutBranchMismatch({
      effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
-@@ -1656,10 +1695,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1656,10 +1686,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
        </SharedTooltipTrigger>
      ) : null;
    // The status takes the time's place, wherever the layout puts the time.
@@ -2723,7 +2703,7 @@ index f7f47ccb..fedd1514 100644
    ) : null;
    const itemNode = (token: SidebarRowToken): ReactNode => {
      switch (token.id) {
-@@ -1737,7 +1776,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1737,7 +1767,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          return (
            // Inline, the status shrinks last rather than spilling, and its icon matches the line's text.
            <span className="min-w-0 shrink-[0.01] truncate text-secondary-label text-xs tabular-nums [&_svg]:size-3.5">
@@ -2732,7 +2712,7 @@ index f7f47ccb..fedd1514 100644
            </span>
          );
        case "title":
-@@ -1862,7 +1901,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1862,7 +1892,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
    const topTokens = tokensFor("top").filter((token) => token !== slotTime);
    // The pin sits after a leading project icon, where it sat before the line could be arranged.
    const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
@@ -2741,7 +2721,7 @@ index f7f47ccb..fedd1514 100644
      <div
        className={cn(
          // A kept line holds its height with nothing on it.
-@@ -1876,7 +1915,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1876,7 +1906,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      >
        {renderLine("bottom", tokensFor("bottom"))}
      </div>
@@ -2750,7 +2730,7 @@ index f7f47ccb..fedd1514 100644
    const titleLineItems = renderLine("middle", tokensFor("middle"));
    // Matches the rendered height so content-visibility reserves the right space before a row paints.
    // A growing title is hinted at one line: a card that has not painted yet can be one line short.
-@@ -1894,18 +1933,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1894,18 +1924,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
      const outline = variant === "outline";
      const multiline = variant === "folder-multiline" || outline;
      const inFolder = variant === "folder" || multiline;
@@ -2774,7 +2754,7 @@ index f7f47ccb..fedd1514 100644
      );
      // Outline rows show no time, so the hover controls take their own room instead of covering
      // the traits at the end of the line.
-@@ -1978,11 +2020,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1978,11 +2011,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                className={cn(
                  rowSurfaceClassName,
                  outline && skipOffscreenClassName,
@@ -2789,7 +2769,7 @@ index f7f47ccb..fedd1514 100644
                )}
                onClick={handleClick}
                onPointerEnter={intentPrefetch.onPointerEnter}
-@@ -1995,7 +2037,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1995,7 +2028,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
            }
          >
            {/* `contents` keeps one-line rows a single flex row. */}
@@ -2801,7 +2781,7 @@ index f7f47ccb..fedd1514 100644
              {inFolder || !shows("projectIcon") ? null : (
                <span
                  className={cn(
-@@ -2014,6 +2059,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2014,6 +2050,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                </span>
              )}
              {outline && shows("projectIcon") ? projectFavicon : null}
@@ -2811,7 +2791,7 @@ index f7f47ccb..fedd1514 100644
              {draftIndicator}
              {title}
              {outline ? (
-@@ -2039,7 +2087,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2039,7 +2078,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                <span
                  className={cn(
                    "relative flex h-6 shrink-0 items-center justify-end",
@@ -2820,7 +2800,7 @@ index f7f47ccb..fedd1514 100644
                    props.sweepAction !== null && "hidden",
                    jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                  )}
-@@ -2057,28 +2105,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2057,28 +2096,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                    )}
                  >
@@ -2853,7 +2833,7 @@ index f7f47ccb..fedd1514 100644
                    ) : outline ? null : (
                      <span className="text-xs">
                        <RelativeTimeLabel
-@@ -2175,7 +2211,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2175,7 +2202,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              )}
              {props.sweepAction !== null ? dragDestination : null}
            </div>
@@ -2862,7 +2842,7 @@ index f7f47ccb..fedd1514 100644
          </ThreadHoverCardTrigger>
        </li>
      );
-@@ -2225,7 +2261,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2225,7 +2252,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
              unstyled contents would overflow a fixed height onto the next card. */}
          <div
            className={cn(
@@ -2871,7 +2851,7 @@ index f7f47ccb..fedd1514 100644
              titleGrows ? "min-h-(--sidebar-card-height)" : "h-(--sidebar-card-height)",
            )}
            style={{ "--sidebar-card-height": cardHeight } as CSSProperties}
-@@ -2276,8 +2312,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -2276,8 +2303,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                      "flex items-center self-center justify-self-end tabular-nums text-secondary-label",
                    )}
                  >
