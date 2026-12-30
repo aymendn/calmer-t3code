@@ -64,11 +64,42 @@ Slightly larger chat text, and settings that open beside your threads.
 ## Install
 
 > [!IMPORTANT]
-> Calmer needs T3 Code **Nightly** `0.1.19-nightly.20261227.6872`. Check yours in **About T3 Code**. If it is newer, Calmer may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases.
+> The current release was made for T3 Code **Nightly** `0.1.19-nightly.20261227.6872`. Check yours in **About T3 Code**. On another version, some things may not work correctly; you can get [the matching version](https://github.com/pingdotgg/t3code/releases/tag/v0.1.19-nightly.20261227.6872) from T3 Code's releases. I plan to keep updating Calmer for newer versions.
 
-1. **Download** the zip from the [latest release](https://github.com/aymendn/calmer-t3code/releases/latest).
-2. **Unzip** it and move the `calmer` folder somewhere you will keep it.
-3. In T3 Code, choose **View → Use Custom Frontend…**, select the `calmer` folder and choose **Trust and Use**. On Windows and Linux, press <kbd>Alt</kbd> to show the menu.
+**1.** Run this in a terminal, on macOS or Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aymendn/calmer-t3code/main/install.sh | sh
+```
+
+**2.** It prints a folder path. In T3 Code, choose **View → Use Custom Frontend…**, paste the path and choose **Trust and Use**. On Linux, press <kbd>Alt</kbd> to show the menu.
+
+### Or ask your agent
+
+Paste this into a thread in T3 Code, or any coding agent on the same computer:
+
+```text
+Install Calmer, a custom frontend for T3 Code, on this computer:
+
+curl -fsSL https://raw.githubusercontent.com/aymendn/calmer-t3code/main/install.sh | sh
+
+Then send me the folder path it prints and any warning it shows. Tell me to
+open View → Use Custom Frontend…, paste the path and choose Trust and Use.
+Leave that step to me, and don't edit T3 Code's settings.
+```
+
+<details>
+<summary><b>Windows, or without a terminal</b></summary>
+
+<br>
+
+1. Download the zip from the [latest release](https://github.com/aymendn/calmer-t3code/releases/latest).
+2. Unzip it and move the `calmer` folder somewhere you will keep it.
+3. In T3 Code, choose **View → Use Custom Frontend…**, select the `calmer` folder and choose **Trust and Use**. On Windows, press <kbd>Alt</kbd> to show the menu.
+
+To update, replace the folder with the one from the new zip.
+
+</details>
 
 To go back, choose **View → Restore Bundled Frontend**. It works even if Calmer is stuck.
 
@@ -90,9 +121,28 @@ To go back, choose **View → Restore Bundled Frontend**. It works even if Calme
 
 Calmer is developed and tested on macOS. Windows and Linux are untested.
 
-### Update
+## Update
 
-Calmer does not update itself. When a new release is out, replace your `calmer` folder with the one in the new zip, and T3 Code reloads.
+Calmer does not update itself. Run the same command again:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/aymendn/calmer-t3code/main/install.sh | sh
+```
+
+It gets the latest release, or tells you that you already have it. T3 Code reloads by itself, so finish any unsent message first.
+
+If you first installed Calmer from the zip, paste the path it prints into **View → Use Custom Frontend…** once.
+
+Or ask your agent:
+
+```text
+Update Calmer, my custom frontend for T3 Code, on this computer:
+
+curl -fsSL https://raw.githubusercontent.com/aymendn/calmer-t3code/main/install.sh | sh
+
+Tell me which version I have now and any warning it shows.
+Don't edit T3 Code's settings.
+```
 
 If T3 Code updates first and something looks wrong, go back to the normal interface until there is a matching release.
 
@@ -123,6 +173,7 @@ Calmer is a small set of files and one patch, applied to a fixed version of T3 C
 | `calmer.patch` | Calmer's edits to T3 Code's files |
 | `brand/` | Calmer's icon, and the scripts that draw it and crop these screenshots |
 | `tests/` | Browser tests, including the one that takes these screenshots |
+| `install.sh` | Installs or updates Calmer from the latest release |
 | `build.mjs` | Downloads T3 Code, adds Calmer and builds it |
 | `.upstream/` | The downloaded T3 Code source (generated) |
 | `dist/` | The finished frontend (generated) |
