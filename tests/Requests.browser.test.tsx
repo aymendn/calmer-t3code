@@ -95,7 +95,18 @@ it("requests", async () => {
   await app.router.navigate({ to: `/${ENVIRONMENT_ID}/approval` }); await wait(900);
   const fold = document.querySelector(".cal-request > button");
   out.fold = fold?.outerHTML.slice(0, 300);
-  fold?.click(); await wait(700);
+  // Closing, the dock keeps its last line in the middle, never turns into an oval, and fades a copy of the card.
+  const frame = document.querySelector(".cal-dock-frame");
+  fold.click(); await wait(60);
+  const [dock, line] = [frame, fold].map((e) => e.getBoundingClientRect());
+  expect(frame.querySelectorAll(".cal-request-gone").length).toBe(1);
+  expect(dock.height).toBeGreaterThan(31);
+  expect(Math.abs(dock.left + dock.width / 2 - line.left - line.width / 2)).toBeLessThan(1);
+  expect(Math.abs(dock.bottom - line.bottom)).toBeLessThan(1);
+  expect(parseFloat(getComputedStyle(frame).borderRadius)).toBeLessThanOrEqual(15);
+  await wait(640);
+  expect(frame.querySelector(".cal-request-gone")).toBeNull();
+  expect(Math.round(frame.getBoundingClientRect().height)).toBe(30);
   await page.screenshot({ path: "gallery/rq-folded.png" });
   setAppearanceMode("light"); fold?.click(); await wait(900);
   await page.screenshot({ path: "gallery/rq-light.png" });
@@ -113,3 +124,38 @@ it("requests", async () => {
   row?.click(); await wait(900); out.afterRow = [location.pathname, app.router.state.location.pathname, geo()];
   await commands.writeFile("src/calmer/gallery/cal-RQ.json", JSON.stringify(out, null, 1));
 }, 90000);
+
+// The line that says what a thread waits for opens over several frames, and the highlight behind the open row follows it.
+it("highlight follows an ask", async () => {
+  localStorage.clear();
+  const asks = approval();
+  const works = { ...asks, runtimeRequests: [], shell: { ...asks.shell, status: "running", pendingRuntimeRequest: null } };
+  const others = [failed(), running(make("working", "Working"))];
+  await using _fake = installFakeEnvironment([works, ...others], { acceptCommands: true });
+  await using _auth = vi.spyOn(primaryAuth, "resolveInitialServerAuthGateState").mockResolvedValue({ status: "authenticated" });
+  await page.viewport(1180, 740);
+  await using app = await openApp(`/${ENVIRONMENT_ID}/approval`);
+  await updateClientSettings({ boringSidebarEnabled: true });
+  setTheme("calmer"); setAppearanceMode("dark"); await wait(1400);
+  const push = (open) => {
+    pushThreadEvent({ id: `event-${performance.now()}`, type: "runtime-request.updated", threadId: "approval", occurredAt: ago(1), payload: { ...request("ap", "command"), status: open ? "pending" : "resolved", resolvedAt: open ? null : ago(1) } });
+    replaceThreads([open ? asks : works, ...others]);
+  };
+  const row = (id) => document.querySelector(`[data-sidebar-row="environment-render:${id}"]`);
+  const fits = (id) => {
+    const [a, b] = [document.querySelector(".cal-sidebar-selection"), row(id)].map((e) => e.getBoundingClientRect());
+    expect(Math.abs(a.top - b.top)).toBeLessThan(1);
+    expect(Math.abs(a.height - b.height)).toBeLessThan(1);
+  };
+  const before = row("approval").offsetHeight;
+  push(true); await wait(700);
+  expect(row("approval").offsetHeight).toBeGreaterThan(before + 10);
+  fits("approval");
+  push(false); await wait(700);
+  fits("approval");
+  await app.router.navigate({ to: `/${ENVIRONMENT_ID}/working` }); await wait(900);
+  const below = row("working").getBoundingClientRect().top > row("approval").getBoundingClientRect().top;
+  expect(below).toBe(true);
+  replaceThreads([asks, ...others]); await wait(900);
+  fits("working");
+}, 60000);

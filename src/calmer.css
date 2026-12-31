@@ -1214,8 +1214,13 @@ g[data-low],
 .cal-dock-frame {
   pointer-events: auto;
   position: relative;
+  /* It grows out of its last line, and shrinks back to it. */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   overflow: clip;
-  border-radius: 999px;
+  /* Half the pill, as a larger radius passes through an oval on its way to the card. */
+  border-radius: 15px;
   background: var(--cal-surface-raised);
   color: var(--foreground);
   box-shadow: var(--cal-floating);
@@ -1226,6 +1231,7 @@ g[data-low],
 }
 .cal-dock-inner {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   width: max-content;
   max-width: 100cqi;
@@ -1274,6 +1280,15 @@ g[data-low],
   max-height: min(50vh, 420px);
   overflow: auto;
   overscroll-behavior: contain;
+}
+/* A copy of the answered card, which fades while the dock closes. */
+.cal-request-gone {
+  position: absolute;
+  bottom: 31px;
+  left: 50%;
+  translate: -50% 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 .cal-request-card > :is(div, form, section) {
   margin: 0;
@@ -1671,11 +1686,11 @@ g[data-low],
   [data-slot="composer-host"] button[data-cal-ready] {
     animation: cal-send-ready var(--cal-pop) ease-out;
   }
-  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"], .cal-request-card [data-v2-item-type="approval_request"])
     button:active {
     scale: 0.95;
   }
-  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"])
+  :is(.cal-profiles, .cal-strip-row, [data-slot="composer-host"], [data-chat-header], [data-sidebar-control], [data-slot="sidebar-footer"], .cal-request-card [data-v2-item-type="approval_request"])
     button {
     transition:
       scale var(--cal-pop) var(--cal-spring),

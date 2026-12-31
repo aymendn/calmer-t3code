@@ -61,6 +61,9 @@ export function installCalmerMotion(): () => void {
     frame ||= requestAnimationFrame(syncSelection);
   });
   observers.push(selection);
+  // What a thread waits for opens under its row over several frames, moving the rows below, and nothing in the page changes then.
+  const growth = new ResizeObserver(syncSelection);
+  observers.push(growth);
 
   function syncSelection() {
     frame = 0;
@@ -75,6 +78,7 @@ export function installCalmerMotion(): () => void {
       pill = box = null;
       return;
     }
+    for (const line of host.querySelectorAll(".cal-ask")) growth.observe(line);
     // Layout offsets, unlike client rects, ignore the list's own running transforms.
     let x = 0;
     let y = 0;
@@ -97,8 +101,9 @@ export function installCalmerMotion(): () => void {
     }
     if (box && box.x === x && box.y === y && box.w === next.w && box.h === next.h) return;
     const from = getComputedStyle(pill).transform;
+    // Another row is further away than this. Less is the list moving under it, which it keeps up with.
     const glide =
-      box !== null && (box.y !== y || box.x !== x) && !reduced() && !sidebar?.hasAttribute("data-cal-paging");
+      box !== null && (Math.abs(box.y - y) > 8 || box.x !== x) && !reduced() && !sidebar?.hasAttribute("data-cal-paging");
     pill.style.width = `${next.w}px`;
     pill.style.height = `${next.h}px`;
     pill.style.transform = `translate(${x}px, ${y}px)`;

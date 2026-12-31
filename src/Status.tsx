@@ -3,6 +3,26 @@ import { ChevronUp } from "lucide-react";
 import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "../components/chat/ComposerBannerStack";
 
+/** Leaves a fading copy of a request's card in the dock when the card goes, so the dock does not close empty. */
+function fadeAway(card: HTMLDivElement) {
+  return () => {
+    const frame = card.closest(".cal-dock-frame");
+    if (!frame || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const copy = card.cloneNode(true) as HTMLDivElement;
+    copy.classList.add("cal-request-gone");
+    copy.style.width = `${card.offsetWidth}px`;
+    copy.style.animation = "none";
+    copy.inert = true;
+    copy.ariaHidden = "true";
+    frame.append(copy);
+    const fade = copy.animate(
+      { opacity: [1, 0], filter: ["blur(0)", "blur(4px)"] },
+      { duration: 170, easing: "ease-out", fill: "forwards" },
+    );
+    fade.onfinish = fade.oncancel = () => copy.remove();
+  };
+}
+
 /**
  * Better T3-inspired morphing StatusDock above the composer.
  * One persistent frame smoothly animates width, height, border-radius, and opacity
@@ -88,7 +108,7 @@ export function Status({
         <div ref={innerRef} className="cal-dock-inner">
           {request ? (
             <div className="cal-request" key={request.key}>
-              {requestOpen ? <div className="cal-request-card">{request.card}</div> : null}
+              {requestOpen ? <div className="cal-request-card" ref={fadeAway}>{request.card}</div> : null}
               <button
                 type="button"
                 className="cal-pill"
