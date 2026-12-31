@@ -26,36 +26,31 @@ Your threads, agents and settings stay as they are.
 
 ## What is different
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/profiles.webp" alt="Creating a profile called Side projects and picking its icon and color.">
-      <h3>Profiles</h3>
-      <p>Keep work and side projects apart. Give each profile a name, an icon and its own projects, then swipe the sidebar to switch.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/approval.webp" alt="A command waiting for approval directly above the message box, with Decline and Approve buttons.">
-      <h3>Requests where you type</h3>
-      <p>Approvals and questions wait right above the message box, so you never scroll to find them.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/context.webp" alt="The context ring is open and shows 118k of 200k tokens used.">
-      <h3>Context in view</h3>
-      <p>Tokens used, branch and changes sit below the message box. Hover the ring for details.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/usage.webp" alt="Hovering the usage ring in the sidebar shows how much of the Claude and Codex session and weekly limits is left.">
-      <h3>Usage at a glance</h3>
-      <p>Small rings in the sidebar show how much of each agent's limit is left, and when it resets.</p>
-    </td>
-  </tr>
-</table>
+**Requests wait where you type.** T3 Code on the left, Calmer on the right.
 
-A theme with fewer borders and softer icons, in dark and light.<br>
-Smooth motion when you open threads, tool calls, images and menus.<br>
-Slightly larger chat text, and settings that open beside your threads.
+![Left: the approval is a card in the chat. Right: it sits directly above the message box, with wide Decline and Approve buttons.](docs/approval.webp)
+
+**The sidebar says what a thread is waiting for.** T3 Code on the left, Calmer on the right.
+
+![Left: a row only says Approval. Right: the row also shows the command that needs approval, and every status sits in one column.](docs/sidebar.webp)
+
+**Profiles keep work and side projects apart.** Swipe the sidebar to switch.
+
+![Three pages of the sidebar: all projects, then only the Work projects, then only the Home projects.](docs/profiles.webp)
+
+**See what is left before you run out.** Hover a ring for each agent's limits, or for the context of the thread.
+
+![Left: how much of the Claude and Codex session and weekly limits is left. Right: 118k of 200k context tokens used.](docs/limits.webp)
+
+**Every theme fits.** T3 Code's themes all work, in dark and light.
+
+![One window in six themes, side by side, with two threads open.](docs/themes.webp)
+
+Also:
+
+- The chat sits on a card with round corners, and both sidebars slide.
+- Projects, snoozed and settled threads, tool calls, images and menus open and close smoothly.
+- Slightly larger chat text, and settings that open beside your threads.
 
 <sub>All screenshots use made-up projects.</sub>
 
@@ -187,7 +182,7 @@ Calmer is a small set of files and one patch, applied to a fixed version of T3 C
 | `npm test` | Run all tests, or one with `npm test -- Reading` |
 | `npm run save-patch` | Save edits made to T3 Code's files in `.upstream/` |
 | `npm run icons` | Redraw the icon files after changing `brand/` |
-| `npm run screenshots` | Retake the images in `docs/` |
+| `npm run screenshots` | Retake the two window pictures in `docs/` |
 
 Edit Calmer's files in `src/`, not their copies in `.upstream/`. After editing a T3 Code file in `.upstream/`, run `npm run save-patch`, or the edit is lost when the folder is deleted.
 
